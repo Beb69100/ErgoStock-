@@ -1,52 +1,733 @@
-const tasks = [ { id: 'tsk_1', title: 'Régler le repose-pieds droit du fauteuil', patientId: 'pat_1', done: false, createdAt: new Date().toISOString() }, { id: 'tsk_2', title: 'Réparer la roue arrière (FR-2024-03 HS)', patientId: null, done: false, createdAt: new Date().toISOString() } ]; // Historique annuel des épisodes de tension par modèle/référence (aide aux achats) const tensionHistory = { '2026': { 'coussin anti-escarres': { name: 'Coussin anti-escarres', category: 'Coussin anti-escarres', count: 7, lastDate: '2026-12-18' }, 'fauteuil roulant manuel': { name: 'Fauteuil roulant manuel', category: 'Fauteuil roulant', count: 3, lastDate: '2026-11-04' }, 'déambulateur rollator 4 roues': { name: 'Déambulateur Rollator 4 roues', category: 'Déambulateur', count: 1, lastDate: '2026-06-22' } } }; return { floors, rooms, locations, categories, items, patients, tasks, tensionHistory }; } function loadData() { try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) { const demo = getDefaultDemoData(); localStorage.setItem(STORAGE_KEY, JSON.stringify(demo)); return demo; } const parsed = JSON.parse(raw); return { floors: Array.isArray(parsed.floors) ? parsed.floors : [], rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [], locations: Array.isArray(parsed.locations) ? parsed.locations : [], categories: Array.isArray(parsed.categories) ? parsed.categories : [], items: Array.isArray(parsed.items) ? parsed.items : [], patients: Array.isArray(parsed.patients) ? parsed.patients : [], tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [], tensionHistory: (parsed.tensionHistory && typeof parsed.tensionHistory === 'object') ? parsed.tensionHistory : {} }; } catch (e) { console.error('Erreur chargement localStorage:', e); return getDefaultDemoData(); } } function saveData() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) { console.error('Erreur sauvegarde localStorage:', e); showToast('Erreur de sauvegarde locale', 'error'); } updateTaskBadge(); } const state = { data: loadData(), tab: 'items', itemFilters: { search: '', category: '', status: '', locationId: '', grouped: true }, patientFilters: { search: '', status: '', floor: '' }, selectedPatientId: null, statsYear: String(new Date().getFullYear()) }; function refreshIcons() { if (window.lucide) { window.lucide.createIcons(); } } /** * Formate une date ISO (YYYY-MM-DD) en format français court (DD/MM/YYYY). */ function formatFrDate(isoDate) { if (!isoDate) return '—'; const parts = String(isoDate).slice(0, 10).split('-'); if (parts.length !== 3) return isoDate; return `${parts[2]}/${parts[1]}/${parts[0]}`; } /** * Enregistre un épisode de tension pour une référence donnée (ex: attribution ou passage en HS) * si son taux d'occupation >= 75% ou s'il ne reste plus aucun exemplaire disponible. * Déduplication par jour (max 1 épisode compté par jour et par référence). */ function recordTensionIfNeeded(itemName) { if (!itemName) return; const key = itemName.trim().toLowerCase(); const matching = state.data.items.filter(i => i.name.trim().toLowerCase() === key); if (matching.length === 0) return; const total = matching.length; const attrib = matching.filter(i => i.status === 'attribue').length; const dispo = matching.filter(i => i.status === 'dispo').length; const inTension = (attrib / total) >= 0.75 || dispo === 0; if (!inTension) return; const today = new Date().toISOString().slice(0, 10); const year = today.slice(0, 4); if (!state.data.tensionHistory || typeof state.data.tensionHistory !== 'object') { state.data.tensionHistory = {}; } if (!state.data.tensionHistory[year]) { state.data.tensionHistory[year] = {}; } const existing = state.data.tensionHistory[year][key]; if (!existing) { state.data.tensionHistory[year][key] = { name: matching[0].name.trim(), category: matching[0].category || 'Autre', count: 1, lastDate: today }; } else if (existing.lastDate !== today) { existing.count = Number(existing.count || 0) + 1; existing.lastDate = today; existing.name = matching[0].name.trim(); existing.category = matching[0].category || existing.category; } } /** * Crée un composant d'autocomplétion de patient réutilisable (recherche nom, prénom, chambre). * Remplace les longues listes 
-${escapeHtml(label)}
- ×
-`; } function bindPatientAutocomplete(prefix) { const input = document.getElementById(`${prefix}-input`); const hidden = document.getElementById(`${prefix}-hidden`); const clearBtn = document.getElementById(`${prefix}-clear`); const results = document.getElementById(`${prefix}-results`); if (!input || !hidden || !clearBtn || !results) return; const renderResults = (query) => { const q = query.trim().toLowerCase(); const matches = state.data.patients.filter(p => { if (!q) return true; const rLabel = getRoomLabel(p.roomId); const hay = `${p.lastName} ${p.firstName} ${rLabel} ${p.status === 'domicile' ? 'domicile' : ''}`.toLowerCase(); return hay.includes(q); }).slice(0, 12); if (matches.length === 0) { results.innerHTML = `
-Aucun patient trouvé
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ErgoStock" />
+  <title>ErgoStock — EHPAD</title>
+  <style>
+    :root {
+      --bg: #f4f6f5;
+      --surface: #ffffff;
+      --surface-2: #eef2f1;
+      --text: #14201e;
+      --muted: #5c6e6a;
+      --primary: #0f766e;
+      --primary-ink: #ffffff;
+      --primary-soft: #e6f4f1;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --border: #d8e0dd;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(20, 32, 30, 0.06);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--primary); color: var(--primary-ink);
+      display: grid; place-items: center; font-weight: 700; font-size: 15px;
+    }
+    h1 { margin: 0; font-size: 17px; line-height: 1.15; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    main { max-width: 920px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15,118,110,0.25); border-color: var(--primary); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field { margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    button.ghost { background: var(--surface-2); border-color: transparent; color: var(--muted); font-size: 13px; }
+    button.danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.neutral { background: var(--surface-2); color: var(--muted); }
+    .bar-wrap { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar { height: 100%; background: var(--primary); transition: width 0.2s; }
+    .bar.warn { background: var(--warn); }
+    .bar.danger { background: var(--danger); }
+    .item-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .autocomplete-box { position: relative; }
+    .autocomplete-list {
+      position: absolute; left: 0; right: 0; top: 100%; z-index: 40;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12); max-height: 210px; overflow-y: auto; margin-top: 4px;
+    }
+    .autocomplete-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--surface-2); font-size: 14px; }
+    .autocomplete-item:last-child { border-bottom: none; }
+    .autocomplete-item:hover { background: var(--primary-soft); }
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    nav.bottom button {
+      border: none; border-radius: 0; background: transparent;
+      padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 11px; color: var(--muted);
+    }
+    nav.bottom button.active { color: var(--primary); background: var(--primary-soft); }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 22, 0.5);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border-radius: 18px 18px 0 0; padding: 18px;
+    }
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: #fff; padding: 9px 14px; border-radius: 999px;
+      font-size: 13px; z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">ES</div>
+      <div>
+        <h1>ErgoStock</h1>
+        <div class="subtitle" id="headerSub">Gestion matériel EHPAD</div>
+      </div>
+    </div>
+    <button class="small ghost" id="btnQuickTaskHeader">+ Tâche</button>
+  </header>
 
-`; } else { results.innerHTML = matches.map(p => ` ${escapeHtml(getPatientFullName(p))} ${getPatientLocationBadge(p)} `).join(''); results.querySelectorAll('button[data-pat-id]').forEach(btn => { btn.addEventListener('click', () => { const pat = getPatient(btn.dataset.patId); if (!pat) return; hidden.value = pat.id; const r = getRoomLabel(pat.roomId); input.value = `${getPatientFullName(pat)}${pat.status === 'domicile' ? ' (Domicile)' : (r ? ' — ' + r : '')}`; clearBtn.classList.remove('hidden'); results.classList.add('hidden'); }); }); } results.classList.remove('hidden'); }; input.addEventListener('focus', () => renderResults(input.value)); input.addEventListener('input', () => { hidden.value = ''; clearBtn.classList.toggle('hidden', !input.value); renderResults(input.value); }); clearBtn.addEventListener('click', () => { hidden.value = ''; input.value = ''; clearBtn.classList.add('hidden'); results.classList.add('hidden'); input.focus(); }); document.addEventListener('click', (e) => { const wrapper = document.getElementById(`${prefix}-wrapper`); if (wrapper && !wrapper.contains(e.target)) { results.classList.add('hidden'); } }); } if (state.tab === 'dashboard') { titleEl.textContent = 'Stats'; subEl.textContent = 'Occupation, alertes de tension & HS'; content.innerHTML = renderDashboard(); bindDashboardEvents(); } else if (state.tab === 'items') { // Stats HS par modèle (usure cumulée + HS actuel) const hsRanking = [...groups] .filter(g => g.totalHsEvents > 0 || g.hs > 0) .sort((a, b) => (b.totalHsEvents + b.hs) - (a.totalHsEvents + a.hs)) .slice(0, 5); // Bilan annuel des tensions (aide aux achats) const currentYear = String(new Date().getFullYear()); const availableYears = [...new Set([currentYear, ...Object.keys(state.data.tensionHistory || {})])].sort((a, b) => b.localeCompare(a)); if (!availableYears.includes(state.statsYear)) state.statsYear = availableYears[0]; const yearMap = (state.data.tensionHistory && state.data.tensionHistory[state.statsYear]) || {}; const annualRanking = Object.values(yearMap).sort((a, b) => (b.count || 0) - (a.count || 0)); return `
-Matériels qui s'abîment le plus (HS)
-${hsRanking.length === 0 ? `
-Aucun passage en HS enregistré pour le moment.
+  <main id="app"></main>
 
-` : `
-${hsRanking.map(g => `
-${escapeHtml(g.name)}
+  <nav class="bottom">
+    <button data-tab="materiel" class="active"><span>📦</span><span>Matériel</span></button>
+    <button data-tab="patients"><span>🧓</span><span>Patients</span></button>
+    <button data-tab="taches"><span>✅</span><span>Tâches</span></button>
+    <button data-tab="stats"><span>📊</span><span>Stats</span></button>
+    <button data-tab="reglages"><span>⚙️</span><span>Réglages</span></button>
+  </nav>
 
-${escapeHtml(g.category)}
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+  <div class="toast" id="toast"></div>
 
-${g.totalHsEvents} panne${g.totalHsEvents > 1 ? 's' : ''} ${g.hs > 0 ? `
-${g.hs} HS actuellement
+  <script>
+    const STORAGE_KEY = 'ergostock_v1';
+    const TENSION_THRESHOLD = 0.75;
 
-` : ''}
-`).join('')}
-`}
-Bilan annuel (Aide aux achats)
+    const DEFAULT_DATA = {
+      categories: ['Fauteuil roulant', 'Coussin anti-escarre', 'Déambulateur', 'Lève-malade', 'Attelle / Positionnement'],
+      reserves: ['Réserve RDC', 'Local Étage 1', 'Local Étage 3'],
+      floors: 6,
+      rooms: Array.from({ length: 80 }, (_, i) => {
+        const floor = Math.floor(i / 14) + 1;
+        const num = floor * 100 + (i % 14) + 1;
+        return { id: 'r_' + num, number: String(num), floor: Math.min(floor, 6) };
+      }),
+      patients: [
+        { id: 'p1', firstName: 'Madeleine', lastName: 'Michu', roomId: 'r_201', status: 'EHPAD', notes: '' },
+        { id: 'p2', firstName: 'Robert', lastName: 'Lefèvre', roomId: 'r_304', status: 'Retour domicile', notes: 'Week-end famille' },
+        { id: 'p3', firstName: 'Simone', lastName: 'Durand', roomId: 'r_102', status: 'EHPAD', notes: '' }
+      ],
+      items: [
+        { id: 'm1', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'dispo', reserve: 'Réserve RDC', patientId: null, size: '42x42', ref: 'RH-42', serial: 'SN-01', notes: '' },
+        { id: 'm2', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p1', size: '42x42', ref: 'RH-42', serial: 'SN-02', notes: '' },
+        { id: 'm3', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p2', size: '42x42', ref: 'RH-42', serial: 'SN-03', notes: 'Emmené à domicile' },
+        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p1', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: '' },
+        { id: 'm5', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
+      ],
+      tasks: [
+        { id: 't1', text: 'Régler repose-pieds fauteuil', patientId: 'p1', itemId: 'm4', done: false }
+      ],
+      tensionLog: {
+        '2026': { 'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-03-12' } }
+      }
+    };
 
-${escapeHtml(y)}
-Comptabilise chaque passage en tension (≥ 75% attribué ou 0 dispo) pour guider les commandes de fin d'année.
+    let state = loadState();
+    let currentTab = 'materiel';
+    let searchQuery = '';
+    let filterCategory = '';
 
-${annualRanking.length === 0 ? `
-Aucun épisode de tension enregistré en ${escapeHtml(state.statsYear)}.
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {} };
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
 
-` : `
-${annualRanking.map(entry => { const isPriority = entry.count >= 5; const badge = isPriority ? `Priorité achat` : (entry.count >= 2 ? `À surveiller` : `Ponctuel`); return `
-${escapeHtml(entry.name)}
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      syncTensionLog();
+    }
 
-${badge}
-${escapeHtml(entry.category || 'Autre')} • Dernier pic : ${escapeHtml(formatFrDate(entry.lastDate))}
+    function syncTensionLog() {
+      const year = String(new Date().getFullYear());
+      const today = new Date().toISOString().slice(0, 10);
+      if (!state.tensionLog[year]) state.tensionLog[year] = {};
+      const groups = groupItems();
+      let changed = false;
+      for (const g of groups) {
+        const ratio = g.total ? g.assigned / g.total : 0;
+        const inTension = g.total > 0 && (ratio >= TENSION_THRESHOLD || g.available === 0);
+        if (inTension) {
+          const entry = state.tensionLog[year][g.key] || { count: 0, lastDay: null };
+          if (entry.lastDay !== today) {
+            entry.count += 1;
+            entry.lastDay = today;
+            state.tensionLog[year][g.key] = entry;
+            changed = true;
+          }
+        }
+      }
+      if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
-${entry.count}
-pic${entry.count > 1 ? 's' : ''}
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
 
-`; }).join('')}
-Réinitialiser l'année ${escapeHtml(state.statsYear)}
-`}
-`; } function bindDashboardEvents() { document.getElementById('stats-year-select')?.addEventListener('change', (e) => { state.statsYear = e.target.value; render(); }); } window.resetTensionYear = function(year) { openConfirmModal( `Réinitialiser le bilan ${year} ?`, `Tout l'historique des épisodes de tension de l'année ${year} sera effacé.`, 'Réinitialiser', () => { if (state.data.tensionHistory && state.data.tensionHistory[year]) { delete state.data.tensionHistory[year]; } saveData(); showToast(`Bilan ${year} réinitialisé`); render(); } ); };
-Patient associé ${createPatientAutocompleteHtml('modal-task-pat', patient ? patient.id : null)}
-Annuler Ajouter la tâche
-`, (panel) => { bindPatientAutocomplete('modal-task-pat'); const input = panel.querySelector('input[name="title"]'); if (input) { input.focus(); const len = input.value.length; input.setSelectionRange(len, len); } panel.querySelector('#quick-item-task-form').onsubmit = (e) => { e.preventDefault(); const title = e.target.title.value.trim(); if (!title) return; state.data.tasks.unshift({ id: uid('tsk'), title, patientId: e.target.patientId.value || null, done: false, createdAt: new Date().toISOString() }); saveData(); closeModal(); showToast('Tâche ajoutée'); updateTaskBadge(); }; }); }; item.status = newStatus; if (newStatus === 'hs') { item.hsCount = Number(item.hsCount || 0) + 1; recordTensionIfNeeded(item.name); } saveData(); closeModal(); showToast(newStatus === 'hs' ? 'Retour enregistré en HS (+1 stat)' : 'Retour enregistré en Dispo'); render(); }; }); }; const it = state.data.items.find(i => i.id === e.target.itemId.value); if (it) { it.status = 'attribue'; it.patientId = patientId; recordTensionIfNeeded(it.name); saveData(); closeModal(); showToast('Matériel attribué'); render(); } }; }); };
-Ex : Régler le fauteuil de Mme Michu...
-${createPatientAutocompleteHtml('quick-task-pat', null)}
-Ajouter
-function bindTasksEvents() { bindPatientAutocomplete('quick-task-pat'); const form = document.getElementById('quick-task-form'); if (form) { form.onsubmit = (e) => { e.preventDefault(); const title = e.target.title.value.trim(); if (!title) return; state.data.tasks.unshift({ id: uid('tsk'), title, patientId: e.target.patientId.value || null, done: false, createdAt: new Date().toISOString() }); saveData(); showToast('Tâche ajoutée'); render(); }; } } state.data = { floors: Array.isArray(parsed.floors) ? parsed.floors : [], rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [], locations: Array.isArray(parsed.locations) ? parsed.locations : [], categories: Array.isArray(parsed.categories) ? parsed.categories : [], items: parsed.items, patients: parsed.patients, tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [], tensionHistory: (parsed.tensionHistory && typeof parsed.tensionHistory === 'object') ? parsed.tensionHistory : {} }; saveData(); showToast('Données importées avec succès'); render(); }, false ); items: [], patients: [], tasks: [], tensionHistory: {} }; saveData(); showToast('Données réinitialisées'); render(); }); };
+    function patientLabel(p) {
+      if (!p) return 'Patient inconnu';
+      const room = state.rooms.find(r => r.id === p.roomId);
+      const roomTxt = room ? `Ch. ${room.number} (Ét. ${room.floor})` : 'Sans chambre';
+      return `${p.lastName.toUpperCase()} ${p.firstName} — ${roomTxt}`;
+    }
+
+    function groupItems() {
+      const map = new Map();
+      for (const it of state.items) {
+        const key = `${it.category}||${it.model}`;
+        if (!map.has(key)) {
+          map.set(key, { key, category: it.category, model: it.model, total: 0, available: 0, assigned: 0, hs: 0, items: [] });
+        }
+        const g = map.get(key);
+        g.total++;
+        if (it.status === 'dispo') g.available++;
+        else if (it.status === 'attribue') g.assigned++;
+        else if (it.status === 'hs') g.hs++;
+        g.items.push(it);
+      }
+      return Array.from(map.values());
+    }
+
+    function render() {
+      syncTensionLog();
+      document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
+      const app = document.getElementById('app');
+      if (currentTab === 'materiel') renderMateriel(app);
+      else if (currentTab === 'patients') renderPatients(app);
+      else if (currentTab === 'taches') renderTaches(app);
+      else if (currentTab === 'stats') renderStats(app);
+      else if (currentTab === 'reglages') renderReglages(app);
+    }
+
+    function renderMateriel(app) {
+      const q = searchQuery.trim().toLowerCase();
+      const groups = groupItems().filter(g => {
+        if (filterCategory && g.category !== filterCategory) return false;
+        if (!q) return true;
+        const matchGroup = `${g.model} ${g.category}`.toLowerCase().includes(q);
+        const matchItem = g.items.some(it => {
+          const p = state.patients.find(x => x.id === it.patientId);
+          const pStr = p ? `${p.firstName} ${p.lastName} ${state.rooms.find(r => r.id === p.roomId)?.number || ''}` : '';
+          return `${it.ref || ''} ${it.serial || ''} ${it.size || ''} ${it.reserve || ''} ${it.notes || ''} ${pStr}`.toLowerCase().includes(q);
+        });
+        return matchGroup || matchItem;
+      });
+
+      app.innerHTML = `
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>Recherche rapide</strong>
+            <button class="ghost small" id="btnAddItem">+ Ajouter matériel</button>
+          </div>
+          <div class="grid-2">
+            <input id="searchInput" type="search" placeholder="Modèle, réf, réserve, patient, chambre..." value="${esc(searchQuery)}" />
+            <select id="catFilter">
+              <option value="">Toutes catégories</option>
+              ${state.categories.map(c => `<option value="${esc(c)}" ${filterCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        ${groups.length ? groups.map(g => {
+          const reservesDispo = {};
+          g.items.filter(i => i.status === 'dispo').forEach(i => {
+            const r = i.reserve || 'Réserve';
+            reservesDispo[r] = (reservesDispo[r] || 0) + 1;
+          });
+          const dispoTxt = Object.entries(reservesDispo).map(([r, n]) => `${n} (${r})`).join(', ') || '0';
+          const assignedList = g.items.filter(i => i.status === 'attribue').map(i => {
+            const p = state.patients.find(x => x.id === i.patientId);
+            const tag = p?.status === 'Retour domicile' ? ' [Domicile]' : '';
+            return `${p ? `${p.lastName} ${p.firstName}` : 'Patient'}${tag}`;
+          });
+          return `
+            <div class="card">
+              <div class="row-between">
+                <div>
+                  <strong>${esc(g.model)}</strong>
+                  <div class="subtitle">${esc(g.category)} • Total : ${g.total}</div>
+                </div>
+                <div class="row">
+                  <span class="pill ok">Dispo : ${g.available}</span>
+                  <span class="pill warn">Occupé : ${g.assigned}</span>
+                  ${g.hs ? `<span class="pill danger">HS : ${g.hs}</span>` : ''}
+                </div>
+              </div>
+              <div class="item-meta"><strong>Dispo :</strong> ${esc(dispoTxt)}</div>
+              ${assignedList.length ? `<div class="item-meta"><strong>Occupé :</strong> ${esc(assignedList.join(' • '))}</div>` : ''}
+              <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
+                ${g.items.map(it => {
+                  const p = state.patients.find(x => x.id === it.patientId);
+                  const meta = [it.size, it.ref && `Réf ${it.ref}`, it.serial && `N° ${it.serial}`, it.notes].filter(Boolean).join(' • ');
+                  return `
+                    <div class="row-between" style="background:var(--surface-2); padding:8px 10px; border-radius:10px;">
+                      <div>
+                        <div style="font-size:13px; font-weight:600;">
+                          ${it.status === 'dispo' ? `🟢 Dispo (${esc(it.reserve || '-')})` : it.status === 'attribue' ? `🟡 ${esc(patientLabel(p))}` : `🔴 HS (${esc(it.reserve || '-')})`}
+                        </div>
+                        ${meta ? `<div class="subtitle">${esc(meta)}</div>` : ''}
+                      </div>
+                      <div class="row">
+                        <button class="small" onclick="openTaskModal('${it.id}', '${p ? p.id : ''}')">Tâche</button>
+                        ${it.status === 'dispo' ? `<button class="small primary" onclick="openAssignModal('${it.id}')">Attribuer</button>` : ''}
+                        ${it.status === 'attribue' ? `<button class="small" onclick="openReturnModal('${it.id}')">Retour</button>` : ''}
+                        ${it.status === 'hs' ? `<button class="small" onclick="setItemDispo('${it.id}')">Remettre dispo</button>` : ''}
+                        <button class="small ghost" onclick="openItemModal('${it.id}')">Éditer</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="card empty">Aucun matériel trouvé.</div>`}
+      `;
+
+      document.getElementById('searchInput').oninput = e => { searchQuery = e.target.value; renderMateriel(app); };
+      document.getElementById('catFilter').onchange = e => { filterCategory = e.target.value; renderMateriel(app); };
+      document.getElementById('btnAddItem').onclick = () => openItemModal(null);
+    }
+
+    function renderPatients(app) {
+      app.innerHTML = `
+        <div class="card row-between">
+          <strong>Patients (${state.patients.length})</strong>
+          <button class="primary small" id="btnAddPatient">+ Patient</button>
+        </div>
+        ${state.patients.map(p => {
+          const assigned = state.items.filter(i => i.patientId === p.id);
+          return `
+            <div class="card">
+              <div class="row-between">
+                <div>
+                  <strong>${esc(patientLabel(p))}</strong>
+                  <div class="subtitle">${esc(p.status)}${p.notes ? ` • ${esc(p.notes)}` : ''}</div>
+                </div>
+                <div class="row">
+                  <button class="small" onclick="openTaskModal('', '${p.id}')">+ Tâche</button>
+                  <button class="small ghost" onclick="openPatientModal('${p.id}')">Éditer</button>
+                </div>
+              </div>
+              <div class="item-meta">
+                ${assigned.length
+                  ? assigned.map(i => `<span class="pill warn" style="margin:3px 4px 0 0;">${esc(i.model)} <a href="javascript:void(0)" onclick="openReturnModal('${i.id}')" style="color:inherit; margin-left:4px;">↩</a></span>`).join('')
+                  : '<span class="subtitle">Aucun matériel attribué</span>'}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+      document.getElementById('btnAddPatient').onclick = () => openPatientModal(null);
+    }
+
+    function renderTaches(app) {
+      app.innerHTML = `
+        <div class="card row-between">
+          <strong>Tâches & rappels</strong>
+          <button class="primary small" onclick="openTaskModal('', '')">+ Nouvelle tâche</button>
+        </div>
+        ${state.tasks.length ? state.tasks.map(t => {
+          const p = state.patients.find(x => x.id === t.patientId);
+          const it = state.items.find(x => x.id === t.itemId);
+          return `
+            <div class="card row-between">
+              <label class="row" style="margin:0; cursor:pointer; flex:1;">
+                <input type="checkbox" style="width:auto;" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" />
+                <div>
+                  <div style="${t.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:600;'}">${esc(t.text)}</div>
+                  <div class="subtitle">${p ? esc(patientLabel(p)) : 'Sans patient'}${it ? ` • ${esc(it.model)}` : ''}</div>
+                </div>
+              </label>
+              <button class="small danger" onclick="deleteTask('${t.id}')">Suppr</button>
+            </div>
+          `;
+        }).join('') : `<div class="card empty">Aucune tâche en cours.</div>`}
+      `;
+    }
+
+    function renderStats(app) {
+      const groups = groupItems();
+      const years = Object.keys(state.tensionLog).sort().reverse();
+      const activeYear = years[0] || String(new Date().getFullYear());
+      const logYear = state.tensionLog[activeYear] || {};
+      const tensionRows = Object.entries(logYear)
+        .map(([key, val]) => {
+          const [cat, model] = key.split('||');
+          return { key, cat, model, count: val.count || 0 };
+        })
+        .sort((a, b) => b.count - a.count);
+
+      app.innerHTML = `
+        <div class="card">
+          <strong>Occupation instantanée</strong>
+          ${groups.map(g => {
+            const pct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
+            const cls = pct >= 90 || g.available === 0 ? 'danger' : pct >= 75 ? 'warn' : '';
+            return `
+              <div style="margin-top:10px;">
+                <div class="row-between">
+                  <span style="font-size:14px; font-weight:600;">${esc(g.model)}</span>
+                  <span class="subtitle">${g.assigned}/${g.total} (${pct}%) • HS: ${g.hs}</span>
+                </div>
+                <div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <strong>Bilan annuel des tensions (${esc(activeYear)})</strong>
+              <div class="subtitle">Nombre de jours avec ≥ 75% occupé ou 0 dispo</div>
+            </div>
+            <button class="small danger" onclick="resetTensionYear('${activeYear}')">RAZ ${esc(activeYear)}</button>
+          </div>
+          ${tensionRows.length ? tensionRows.map(r => {
+            const badge = r.count >= 5 ? '<span class="pill danger">Priorité achat</span>' : r.count >= 2 ? '<span class="pill warn">À surveiller</span>' : '<span class="pill neutral">Ponctuel</span>';
+            return `
+              <div class="row-between" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--surface-2);">
+                <div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}</div></div>
+                <div class="row"><span class="pill neutral">${r.count} j</span>${badge}</div>
+              </div>
+            `;
+          }).join('') : `<div class="empty">Aucune tension enregistrée sur ${esc(activeYear)}.</div>`}
+        </div>
+      `;
+    }
+
+    function renderReglages(app) {
+      app.innerHTML = `
+        <div class="card">
+          <strong>Sauvegarde JSON</strong>
+          <div class="subtitle" style="margin-bottom:10px;">Exportez vos données ou restaurez un fichier JSON.</div>
+          <div class="row">
+            <button class="primary" id="btnExport">Exporter JSON</button>
+            <button id="btnImport">Importer JSON</button>
+            <input type="file" id="importFile" accept="application/json" style="display:none;" />
+          </div>
+        </div>
+        <div class="card">
+          <strong>Étages & réserves</strong>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field">
+              <label>Nombre d'étages</label>
+              <input type="number" id="floorsInput" min="1" max="20" value="${state.floors}" />
+            </div>
+            <div class="field">
+              <label>Réserves (séparées par virgule)</label>
+              <input type="text" id="reservesInput" value="${esc(state.reserves.join(', '))}" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Catégories (séparées par virgule)</label>
+            <input type="text" id="catsInput" value="${esc(state.categories.join(', '))}" />
+          </div>
+          <button class="primary small" id="btnSaveSettings">Enregistrer les réglages</button>
+        </div>
+      `;
+      document.getElementById('btnExport').onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `ergostock-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        toast('Export JSON téléchargé');
+      };
+      document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
+      document.getElementById('importFile').onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            state = { ...structuredClone(DEFAULT_DATA), ...parsed };
+            saveState();
+            render();
+            toast('Import JSON réussi');
+          } catch {
+            toast('Fichier JSON invalide');
+          }
+        };
+        reader.readAsText(file);
+      };
+      document.getElementById('btnSaveSettings').onclick = () => {
+        state.floors = Math.max(1, parseInt(document.getElementById('floorsInput').value, 10) || 6);
+        state.reserves = document.getElementById('reservesInput').value.split(',').map(s => s.trim()).filter(Boolean);
+        state.categories = document.getElementById('catsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+        saveState();
+        toast('Réglages enregistrés');
+      };
+    }
+
+    function openModal(html) {
+      const m = document.getElementById('modalContent');
+      m.innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+    document.getElementById('modalBackdrop').onclick = e => { if (e.target.id === 'modalBackdrop') closeModal(); };
+
+    window.openItemModal = id => {
+      const it = state.items.find(x => x.id === id) || { model: '', category: state.categories[0] || '', reserve: state.reserves[0] || '', size: '', ref: '', serial: '', notes: '', status: 'dispo', patientId: null };
+      openModal(`
+        <h3>${id ? 'Modifier le matériel' : 'Nouveau matériel'}</h3>
+        <div class="field"><label>Modèle</label><input id="fModel" value="${esc(it.model)}" /></div>
+        <div class="grid-2">
+          <div class="field"><label>Catégorie</label><select id="fCat">${state.categories.map(c => `<option ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+          <div class="field"><label>Réserve</label><select id="fRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Taille (optionnel)</label><input id="fSize" value="${esc(it.size || '')}" /></div>
+          <div class="field"><label>Référence / N° série</label><input id="fRef" value="${esc(it.ref || '')}" /></div>
+        </div>
+        <div class="field"><label>Notes</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div>
+        <div class="row-between">
+          ${id ? `<button class="danger" onclick="deleteItem('${id}')">Supprimer</button>` : '<span></span>'}
+          <div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveItemBtn">Enregistrer</button></div>
+        </div>
+      `);
+      document.getElementById('saveItemBtn').onclick = () => {
+        const model = document.getElementById('fModel').value.trim();
+        if (!model) return toast('Modèle requis');
+        const payload = {
+          id: id || 'm_' + Date.now(),
+          model,
+          category: document.getElementById('fCat').value,
+          reserve: document.getElementById('fRes').value,
+          size: document.getElementById('fSize').value.trim(),
+          ref: document.getElementById('fRef').value.trim(),
+          serial: it.serial || '',
+          notes: document.getElementById('fNotes').value.trim(),
+          status: it.status || 'dispo',
+          patientId: it.patientId || null
+        };
+        if (id) state.items = state.items.map(x => x.id === id ? payload : x);
+        else state.items.push(payload);
+        saveState(); closeModal(); render(); toast('Matériel enregistré');
+      };
+    };
+
+    window.deleteItem = id => {
+      state.items = state.items.filter(x => x.id !== id);
+      saveState(); closeModal(); render(); toast('Matériel supprimé');
+    };
+
+    window.openAssignModal = itemId => {
+      const it = state.items.find(x => x.id === itemId);
+      openModal(`
+        <h3>Attribuer : ${esc(it.model)}</h3>
+        <div class="field"><label>Patient</label><select id="assignPatient">${state.patients.map(p => `<option value="${p.id}">${esc(patientLabel(p))}</option>`).join('')}</select></div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmAssign">Valider</button></div>
+      `);
+      document.getElementById('confirmAssign').onclick = () => {
+        it.status = 'attribue';
+        it.patientId = document.getElementById('assignPatient').value;
+        saveState(); closeModal(); render(); toast('Matériel attribué');
+      };
+    };
+
+    window.openReturnModal = itemId => {
+      const it = state.items.find(x => x.id === itemId);
+      openModal(`
+        <h3>Retour au stock : ${esc(it.model)}</h3>
+        <div class="field"><label>État au retour</label><select id="retState"><option value="dispo">Disponible</option><option value="hs">HS / À réparer</option></select></div>
+        <div class="field"><label>Réserve de retour</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Confirmer</button></div>
+      `);
+      document.getElementById('confirmRet').onclick = () => {
+        it.status = document.getElementById('retState').value;
+        it.reserve = document.getElementById('retRes').value;
+        it.patientId = null;
+        saveState(); closeModal(); render(); toast('Retour enregistré');
+      };
+    };
+
+    window.setItemDispo = itemId => {
+      const it = state.items.find(x => x.id === itemId);
+      it.status = 'dispo'; it.patientId = null;
+      saveState(); render(); toast('Remis disponible');
+    };
+
+    window.openPatientModal = id => {
+      const p = state.patients.find(x => x.id === id) || { firstName: '', lastName: '', roomId: state.rooms[0]?.id || '', status: 'EHPAD', notes: '' };
+      openModal(`
+        <h3>${id ? 'Modifier patient' : 'Nouveau patient'}</h3>
+        <div class="grid-2">
+          <div class="field"><label>Nom</label><input id="pLast" value="${esc(p.lastName)}" /></div>
+          <div class="field"><label>Prénom</label><input id="pFirst" value="${esc(p.firstName)}" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Chambre</label><select id="pRoom">${state.rooms.map(r => `<option value="${r.id}" ${p.roomId === r.id ? 'selected' : ''}>Ch. ${r.number} (Ét. ${r.floor})</option>`).join('')}</select></div>
+          <div class="field"><label>Statut</label><select id="pStatus"><option ${p.status === 'EHPAD' ? 'selected' : ''}>EHPAD</option><option ${p.status === 'Retour domicile' ? 'selected' : ''}>Retour domicile</option><option ${p.status === 'Sorti' ? 'selected' : ''}>Sorti</option></select></div>
+        </div>
+        <div class="field"><label>Notes</label><input id="pNotes" value="${esc(p.notes || '')}" /></div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveP">Enregistrer</button></div>
+      `);
+      document.getElementById('saveP').onclick = () => {
+        const lastName = document.getElementById('pLast').value.trim();
+        const firstName = document.getElementById('pFirst').value.trim();
+        if (!lastName || !firstName) return toast('Nom et prénom requis');
+        const payload = { id: id || 'p_' + Date.now(), lastName, firstName, roomId: document.getElementById('pRoom').value, status: document.getElementById('pStatus').value, notes: document.getElementById('pNotes').value.trim() };
+        if (id) state.patients = state.patients.map(x => x.id === id ? payload : x);
+        else state.patients.push(payload);
+        saveState(); closeModal(); render(); toast('Patient enregistré');
+      };
+    };
+
+    window.openTaskModal = (itemId = '', patientId = '') => {
+      let selectedPatientId = patientId || '';
+      const initP = state.patients.find(x => x.id === selectedPatientId);
+      openModal(`
+        <h3>Nouvelle tâche / rappel</h3>
+        <div class="field"><label>À faire</label><input id="tText" placeholder="Ex. Régler repose-pieds..." /></div>
+        <div class="field autocomplete-box">
+          <label>Patient (recherche par nom ou chambre)</label>
+          <div class="row">
+            <input id="tPatientSearch" value="${initP ? esc(patientLabel(initP)) : ''}" placeholder="Taper un nom ou n° chambre..." autocomplete="off" />
+            <button type="button" class="small ghost" id="tClearPatient">×</button>
+          </div>
+          <div class="autocomplete-list" id="tPatientList" style="display:none;"></div>
+        </div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveTask">Ajouter</button></div>
+      `);
+      const input = document.getElementById('tPatientSearch');
+      const list = document.getElementById('tPatientList');
+      const showMatches = () => {
+        const q = input.value.trim().toLowerCase();
+        const matches = state.patients.filter(p => patientLabel(p).toLowerCase().includes(q)).slice(0, 12);
+        if (!matches.length) { list.style.display = 'none'; return; }
+        list.innerHTML = matches.map(p => `<div class="autocomplete-item" data-id="${p.id}">${esc(patientLabel(p))}</div>`).join('');
+        list.style.display = 'block';
+        list.querySelectorAll('.autocomplete-item').forEach(el => {
+          el.onclick = () => {
+            selectedPatientId = el.dataset.id;
+            input.value = el.textContent;
+            list.style.display = 'none';
+          };
+        });
+      };
+      input.onfocus = showMatches;
+      input.oninput = () => { selectedPatientId = ''; showMatches(); };
+      document.getElementById('tClearPatient').onclick = () => { selectedPatientId = ''; input.value = ''; list.style.display = 'none'; };
+      document.getElementById('saveTask').onclick = () => {
+        const text = document.getElementById('tText').value.trim();
+        if (!text) return toast('Texte requis');
+        state.tasks.unshift({ id: 't_' + Date.now(), text, patientId: selectedPatientId || null, itemId: itemId || null, done: false });
+        saveState(); closeModal(); if (currentTab === 'taches') render(); toast('Tâche ajoutée');
+      };
+    };
+
+    window.toggleTask = id => { const t = state.tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveState(); render(); } };
+    window.deleteTask = id => { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); render(); };
+    window.resetTensionYear = year => { delete state.tensionLog[year]; saveState(); render(); toast('Bilan réinitialisé'); };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    document.querySelectorAll('nav.bottom button').forEach(b => {
+      b.onclick = () => { currentTab = b.dataset.tab; render(); };
+    });
+    document.getElementById('btnQuickTaskHeader').onclick = () => openTaskModal('', '');
+
+    render();
+  </script>
+</body>
+</html>

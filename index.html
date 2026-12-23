@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ErgoStock" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>ErgoStock</title>
+  <title>ErgoStock v2.1</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -56,9 +56,20 @@
       background: var(--primary); color: var(--primary-ink);
       display: grid; place-items: center; font-weight: 800; font-size: 14px;
     }
-    h1 { margin: 0; font-size: 17px; }
+    h1 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 6px; }
     h3 { margin: 0 0 12px; font-size: 17px; }
+    .ver-tag { font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 7px; border-radius: 999px; }
     .subtitle { font-size: 12px; color: var(--muted); }
+    .banner {
+      max-width: 960px; margin: 10px auto 0; padding: 0 14px;
+    }
+    .banner-inner {
+      background: var(--info-soft); border: 1px solid #bfdbfe; color: #1e3a8a;
+      border-radius: 12px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .banner-inner.ok { background: var(--ok-soft); border-color: #bbf7d0; color: #14532d; }
     main { max-width: 960px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -85,6 +96,7 @@
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
       padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
     }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
     button.primary:hover { background: var(--primary-hover); }
     button.ghost { background: var(--surface-2); border-color: transparent; color: var(--muted); }
@@ -126,6 +138,11 @@
     .preview-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
     .preview-table th, .preview-table td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
     .preview-table th { background: var(--surface-2); }
+    .step-box {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px;
+      background: var(--surface-2);
+    }
+    .step-box.done { background: var(--ok-soft); border-color: #bbf7d0; }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: var(--surface); border-top: 1px solid var(--border);
@@ -161,12 +178,15 @@
     <div class="brand">
       <div class="brand-icon">ES</div>
       <div>
-        <h1>ErgoStock</h1>
+        <h1>ErgoStock <span class="ver-tag">v2.1</span></h1>
         <div class="subtitle" id="headerSub">Gestion matériel</div>
       </div>
     </div>
     <button class="small ghost" id="btnHeaderTask">+ Tâche</button>
   </header>
+
+  <div id="updateBanner" class="banner" style="display:none;"></div>
+  <div id="postUpdateBanner" class="banner" style="display:none;"></div>
 
   <main id="app"></main>
 
@@ -184,6 +204,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const APP_VERSION = '2.1';
     const STORAGE_KEY = 'ergostock_data_v3';
     const TENSION_THRESHOLD = 0.75;
     const PATIENT_STATUSES = ['EHPAD', 'USLD', 'Retour domicile', 'Sorti'];
@@ -229,6 +250,141 @@
     let statsYear = String(new Date().getFullYear());
     let pendingExcelImport = null;
 
+    /* PWA Install & Update state */
+    let deferredInstallPrompt = null;
+    let swRegistration = null;
+    let waitingWorker = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (currentTab === 'reglages') renderReglages(document.getElementById('app'));
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      toast('ErgoStock est installé !');
+    });
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIOS() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent);
+    }
+
+    function triggerInstallFlow() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => {
+          deferredInstallPrompt = null;
+          if (currentTab === 'reglages') renderReglages(document.getElementById('app'));
+        });
+      } else if (isIOS()) {
+        openModal(`
+          <h3>Installer sur iPhone / iPad</h3>
+          <div class="step-box"><strong>1.</strong> Appuie sur le bouton <strong>Partager</strong> (carré avec une flèche vers le haut) en bas de Safari.</div>
+          <div class="step-box"><strong>2.</strong> Fais défiler et appuie sur <strong>Sur l'écran d'accueil</strong>.</div>
+          <div class="step-box"><strong>3.</strong> Appuie sur <strong>Ajouter</strong> en haut à droite.</div>
+          <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Compris</button></div>
+        `);
+      } else if (isStandalone()) {
+        toast('L\'application est déjà installée sur ce téléphone.');
+      } else {
+        openModal(`
+          <h3>Installer ErgoStock</h3>
+          <div class="step-box">Sur <strong>Chrome (Android)</strong> : appuie sur le menu <strong>⋮</strong> en haut à droite, puis <strong>Installer l'application</strong> (ou <strong>Ajouter à l'écran d'accueil</strong>).</div>
+          <div class="subtitle">Si l'option n'apparaît pas, vérifie que tu n'es pas en navigation privée.</div>
+          <div class="row" style="justify-content:flex-end; margin-top:10px;"><button class="primary" onclick="closeModal()">Fermer</button></div>
+        `);
+      }
+    }
+
+    function showUpdateBanner() {
+      const el = document.getElementById('updateBanner');
+      el.style.display = 'block';
+      el.innerHTML = `
+        <div class="banner-inner">
+          <span><strong>Nouvelle version disponible !</strong> Sauvegarde tes données et mets à jour en 2 clics.</span>
+          <button class="primary small" onclick="openUpdateAssistant()">Mettre à jour</button>
+        </div>
+      `;
+    }
+
+    function showPostUpdateBannerIfNeeded() {
+      if (sessionStorage.getItem('ergostock_just_updated') !== '1') return;
+      sessionStorage.removeItem('ergostock_just_updated');
+      const el = document.getElementById('postUpdateBanner');
+      el.style.display = 'block';
+      el.innerHTML = `
+        <div class="banner-inner ok">
+          <span><strong>Mise à jour v${APP_VERSION} terminée !</strong> Tes données sont toujours là ?</span>
+          <div class="row">
+            <button class="small" onclick="currentTab='reglages'; render();">Restaurer JSON</button>
+            <button class="small ghost" onclick="document.getElementById('postUpdateBanner').style.display='none'">OK</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.openUpdateAssistant = () => {
+      let backedUp = false;
+      const draw = () => {
+        openModal(`
+          <h3>Mettre à jour ErgoStock</h3>
+          <div class="step-box ${backedUp ? 'done' : ''}">
+            <div class="row-between">
+              <div><strong>Étape 1 :</strong> Sauvegarder mes données (JSON)</div>
+              <button class="small ${backedUp ? 'ghost' : 'primary'}" id="btnStepBackup">${backedUp ? '✅ Sauvegardé' : 'Sauvegarder'}</button>
+            </div>
+            <div class="subtitle" style="margin-top:4px;">Télécharge un fichier de secours avant d'installer la nouvelle version.</div>
+          </div>
+          <div class="step-box">
+            <div class="row-between">
+              <div><strong>Étape 2 :</strong> Activer la nouvelle version</div>
+              <button class="small primary" id="btnStepApply" ${backedUp ? '' : 'disabled'}>Mettre à jour</button>
+            </div>
+            <div class="subtitle" style="margin-top:4px;">L'application va se recharger automatiquement.</div>
+          </div>
+          <div class="row" style="justify-content:flex-end;">
+            <button onclick="closeModal()">Plus tard</button>
+          </div>
+        `);
+        document.getElementById('btnStepBackup').onclick = () => {
+          exportJsonFile();
+          backedUp = true;
+          draw();
+        };
+        document.getElementById('btnStepApply').onclick = () => {
+          sessionStorage.setItem('ergostock_just_updated', '1');
+          if (waitingWorker) {
+            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+          } else {
+            window.location.reload();
+          }
+        };
+      };
+      draw();
+    };
+
+    function checkForUpdateManual() {
+      if (!swRegistration) {
+        toast('Vérification non disponible (mode local ou hors ligne).');
+        return;
+      }
+      toast('Vérification des mises à jour...');
+      swRegistration.update().then(() => {
+        if (swRegistration.waiting) {
+          waitingWorker = swRegistration.waiting;
+          showUpdateBanner();
+          openUpdateAssistant();
+        } else {
+          toast(`Vous êtes déjà sur la dernière version (v${APP_VERSION}).`);
+        }
+      }).catch(() => toast('Impossible de vérifier pour le moment.'));
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ergostock_data_v2') || localStorage.getItem('ergostock_v1');
@@ -256,6 +412,15 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       syncTensionLog();
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ergostock-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      toast('Sauvegarde JSON téléchargée');
     }
 
     function syncTensionLog() {
@@ -289,11 +454,7 @@
 
     function getRoom(roomId) { return state.rooms.find(r => r.id === roomId) || null; }
     function getPatient(patientId) { return state.patients.find(p => p.id === patientId) || null; }
-
-    function roomDisplay(r) {
-      if (!r) return 'Sans chambre';
-      return `Ch. ${r.number} (Ét. ${r.floor})`;
-    }
+    function roomDisplay(r) { return r ? `Ch. ${r.number} (Ét. ${r.floor})` : 'Sans chambre'; }
 
     function patientDisplay(p) {
       if (!p) return 'Patient inconnu';
@@ -615,12 +776,44 @@
       document.getElementById('statsYearSelect').onchange = e => { statsYear = e.target.value; renderStats(app); };
     }
 
-    /* ==================== REGLAGES & IMPORT EXCEL ==================== */
+    /* ==================== REGLAGES ==================== */
     function renderReglages(app) {
       app.innerHTML = `
         <div class="card">
+          <div class="row-between">
+            <div>
+              <strong>Application ErgoStock v${APP_VERSION}</strong>
+              <div class="subtitle">${isStandalone() ? 'Installée sur cet appareil' : 'Non installée sur l\'écran d\'accueil'}</div>
+            </div>
+            <div class="row">
+              ${isStandalone() ? '' : `<button class="primary small" id="btnInstallApp">Installer l'appli</button>`}
+              <button class="small" id="btnCheckUpdate">Vérifier les MAJ</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Signaler un bug / proposer une idée</strong>
+          <div class="subtitle" style="margin-bottom:8px;">Copie un message prêt à coller dans WhatsApp ou SMS (sans nom de patient).</div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Type</label>
+              <select id="fbType"><option value="Bug">Bug</option><option value="Amélioration">Amélioration</option></select>
+            </div>
+            <div class="field">
+              <label>Écran concerné</label>
+              <select id="fbScreen"><option>Matériel</option><option>Patients</option><option>Tâches</option><option>Stats</option><option>Réglages / Import Excel</option><option>Autre</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <textarea id="fbText" rows="2" placeholder="Décris le souci ou l'idée..."></textarea>
+          </div>
+          <button class="primary small" id="btnCopyFeedback">Copier pour WhatsApp</button>
+        </div>
+
+        <div class="card">
           <strong>Import Excel / CSV (stock & patients)</strong>
-          <div class="subtitle" style="margin-bottom:10px;">Colonnes reconnues : <code>materiel</code> / <code>modele</code>, <code>categorie</code>, <code>reserve</code>, <code>taille</code>, <code>ref</code>, <code>serie</code>, <code>etat</code>, <code>notes_materiel</code>, <code>nom</code>, <code>prenom</code>, <code>chambre</code>, <code>statut_patient</code> (EHPAD, USLD, Retour domicile, Sorti).</div>
+          <div class="subtitle" style="margin-bottom:10px;">Colonnes reconnues : <code>materiel</code>, <code>categorie</code>, <code>reserve</code>, <code>taille</code>, <code>ref</code>, <code>serie</code>, <code>etat</code>, <code>notes_materiel</code>, <code>nom</code>, <code>prenom</code>, <code>chambre</code>, <code>statut_patient</code>.</div>
           <div class="row">
             <button class="primary" id="btnPickExcel">Importer Excel / CSV</button>
             <button id="btnDownloadTemplate">Télécharger modèle CSV</button>
@@ -657,7 +850,7 @@
 
         <div class="card">
           <strong>Chambres (${state.rooms.length} enregistrées sur ${state.floors} étages)</strong>
-          <div class="subtitle" style="margin-bottom:8px;">Générateur en masse (jusqu'à 600+ chambres) et gestion des chambres doubles (A / B).</div>
+          <div class="subtitle" style="margin-bottom:8px;">Générateur en masse et gestion des chambres doubles (A / B).</div>
           <div class="grid-3">
             <div class="field"><label>Nb étages</label><input type="number" id="genFloors" min="1" max="20" value="${state.floors}" /></div>
             <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="200" value="100" /></div>
@@ -665,8 +858,8 @@
           </div>
           <button class="primary small" id="btnGenRooms">Générer les chambres</button>
           <div class="row" style="margin-top:12px;">
-            <input id="doubleRoomInput" placeholder="Transformer une chambre en double (ex. 101)" style="max-width:300px;" />
-            <button class="small" id="btnMakeDouble">Passer en 101 A / 101 B</button>
+            <input id="doubleRoomInput" placeholder="Passer une chambre en double (ex. 101)" style="max-width:300px;" />
+            <button class="small" id="btnMakeDouble">Passer en A / B</button>
           </div>
           <div class="row" style="margin-top:8px;">
             <input id="singleRoomNum" placeholder="Ajouter chambre (ex. 612 B)" style="width:180px;" />
@@ -675,6 +868,25 @@
           </div>
         </div>
       `;
+
+      const instBtn = document.getElementById('btnInstallApp');
+      if (instBtn) instBtn.onclick = triggerInstallFlow;
+      document.getElementById('btnCheckUpdate').onclick = checkForUpdateManual;
+
+      document.getElementById('btnCopyFeedback').onclick = async () => {
+        const type = document.getElementById('fbType').value;
+        const screen = document.getElementById('fbScreen').value;
+        const txt = document.getElementById('fbText').value.trim();
+        if (!txt) return toast('Écris d\'abord un petit message.');
+        const msg = `[ErgoStock v${APP_VERSION}] ${type} (${screen})\n${txt}\n---\nContexte : ${state.items.length} mat. / ${state.patients.length} pat. / ${state.rooms.length} ch.`;
+        try {
+          await navigator.clipboard.writeText(msg);
+          toast('Message copié pour WhatsApp !');
+          document.getElementById('fbText').value = '';
+        } catch {
+          openModal(`<h3>Message à copier</h3><textarea rows="5">${esc(msg)}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px;"><button class="primary" onclick="closeModal()">Fermer</button></div>`);
+        }
+      };
 
       document.getElementById('btnDownloadTemplate').onclick = () => {
         const csv = 'materiel,categorie,reserve,taille,ref,serie,etat,notes_materiel,nom,prenom,chambre,statut_patient\nCoussin Roho,Coussin anti-escarre,Réserve RDC,42x42,RH-42,SN-10,attribue,,Michu,Madeleine,201 A,EHPAD\nDéambulateur 4 roues,Déambulateur,Local Étage 1,Standard,DB-04,,dispo,Stock neuf,,,,\n';
@@ -696,12 +908,7 @@
         }
       };
 
-      document.getElementById('btnExport').onclick = () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = `ergostock-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-        toast('Export JSON téléchargé');
-      };
+      document.getElementById('btnExport').onclick = exportJsonFile;
       document.getElementById('btnImportJson').onclick = () => document.getElementById('importJsonInput').click();
       document.getElementById('importJsonInput').onchange = e => {
         const file = e.target.files[0];
@@ -733,8 +940,7 @@
         const perFloor = Math.max(1, parseInt(document.getElementById('genPerFloor').value, 10) || 1);
         const isDouble = document.getElementById('genDouble').value === 'double';
         if (!confirm(`Générer ${floors * perFloor * (isDouble ? 2 : 1)} chambres (écrase la liste actuelle) ?`)) return;
-        state.floors = floors;
-        state.rooms = [];
+        state.floors = floors; state.rooms = [];
         for (let f = 1; f <= floors; f++) {
           for (let c = 1; c <= perFloor; c++) {
             const base = String(f * 100 + c);
@@ -752,18 +958,15 @@
         const raw = document.getElementById('doubleRoomInput').value.trim();
         if (!raw) return;
         state.rooms = state.rooms.filter(r => normalizeRoomNumber(r.number) !== normalizeRoomNumber(raw));
-        const rA = ensureRoomExists(`${raw} A`);
-        const rB = ensureRoomExists(`${raw} B`);
-        if (rA) rA.isDouble = true;
-        if (rB) rB.isDouble = true;
+        const rA = ensureRoomExists(`${raw} A`); const rB = ensureRoomExists(`${raw} B`);
+        if (rA) rA.isDouble = true; if (rB) rB.isDouble = true;
         saveState(); render(); toast(`Chambre ${raw} passée en A / B`);
       };
       document.getElementById('btnAddRoom').onclick = () => {
         const num = document.getElementById('singleRoomNum').value.trim();
         const fl = parseInt(document.getElementById('singleRoomFloor').value, 10) || 1;
         if (!num) return;
-        ensureRoomExists(num, fl);
-        saveState(); render(); toast('Chambre ajoutée');
+        ensureRoomExists(num, fl); saveState(); render(); toast('Chambre ajoutée');
       };
     }
 
@@ -783,8 +986,7 @@
               const sep = lines[0].includes(';') ? ';' : ',';
               const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
               resolve(lines.slice(1).map(line => {
-                const cols = line.split(sep);
-                const obj = {};
+                const cols = line.split(sep); const obj = {};
                 headers.forEach((h, i) => obj[h] = (cols[i] || '').trim());
                 return obj;
               }));
@@ -835,10 +1037,7 @@
 
       pendingExcelImport = parsed;
       const box = document.getElementById('excelPreviewBox');
-      if (!parsed.length) {
-        box.innerHTML = `<div class="subtitle">Aucune ligne exploitable détectée.</div>`;
-        return;
-      }
+      if (!parsed.length) { box.innerHTML = `<div class="subtitle">Aucune ligne exploitable détectée.</div>`; return; }
       box.innerHTML = `
         <div class="row-between">
           <span class="pill info">${parsed.length} ligne(s) prête(s)</span>
@@ -847,9 +1046,7 @@
         <div style="overflow-x:auto;">
           <table class="preview-table">
             <thead><tr><th>Patient</th><th>Chambre</th><th>Statut</th><th>Matériel</th><th>État</th></tr></thead>
-            <tbody>
-              ${parsed.slice(0, 8).map(r => `<tr><td>${esc(`${r.lastName} ${r.firstName}`.trim() || '-')}</td><td>${esc(r.room || '-')}</td><td>${esc(r.patientStatus)}</td><td>${esc(r.model || '-')}</td><td>${esc(r.itemStatus)}</td></tr>`).join('')}
-            </tbody>
+            <tbody>${parsed.slice(0, 8).map(r => `<tr><td>${esc(`${r.lastName} ${r.firstName}`.trim() || '-')}</td><td>${esc(r.room || '-')}</td><td>${esc(r.patientStatus)}</td><td>${esc(r.model || '-')}</td><td>${esc(r.itemStatus)}</td></tr>`).join('')}</tbody>
           </table>
         </div>
       `;
@@ -868,31 +1065,22 @@
           patient = state.patients.find(p => p.lastName.toLowerCase() === r.lastName.toLowerCase() && p.firstName.toLowerCase() === r.firstName.toLowerCase());
           if (!patient) {
             patient = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), lastName: r.lastName || 'Inconnu', firstName: r.firstName || '', roomId: roomObj ? roomObj.id : '', status: r.patientStatus, notes: '' };
-            state.patients.push(patient);
-            addedPatients++;
+            state.patients.push(patient); addedPatients++;
           } else {
             patient.status = r.patientStatus;
             if (roomObj) patient.roomId = roomObj.id;
           }
         }
         if (r.model) {
-          state.items.push({
-            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            model: r.model, category: r.category, reserve: r.reserve,
-            size: r.size, ref: r.ref, serial: r.serial, notes: r.notes,
-            status: patient ? 'attribue' : r.itemStatus,
-            patientId: patient ? patient.id : null
-          });
+          state.items.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), model: r.model, category: r.category, reserve: r.reserve, size: r.size, ref: r.ref, serial: r.serial, notes: r.notes, status: patient ? 'attribue' : r.itemStatus, patientId: patient ? patient.id : null });
           addedItems++;
         }
       }
-      pendingExcelImport = null;
-      saveState();
-      render();
+      pendingExcelImport = null; saveState(); render();
       toast(`Importé : ${addedPatients} patient(s), ${addedItems} matériel(s)`);
     }
 
-    /* ==================== MODALES & AUTOCOMPLETE CHAMBRES / PATIENTS ==================== */
+    /* ==================== MODALES & AUTOCOMPLETE ==================== */
     function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBackdrop').classList.add('open'); }
     function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
     document.getElementById('modalBackdrop').onclick = e => { if (e.target.id === 'modalBackdrop') closeModal(); };
@@ -979,11 +1167,9 @@
       `);
       let selId = '';
       attachAutocomplete(
-        document.getElementById('assignSearch'),
-        document.getElementById('assignList'),
+        document.getElementById('assignSearch'), document.getElementById('assignList'),
         q => state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 15).map(p => ({ id: p.id, label: patientDisplay(p) })),
-        chosen => { selId = chosen.id; },
-        () => { selId = ''; }
+        chosen => { selId = chosen.id; }, () => { selId = ''; }
       );
       document.getElementById('confirmAssign').onclick = () => {
         if (!selId) return toast('Sélectionnez un patient dans la liste');
@@ -1033,11 +1219,9 @@
       let selRoomId = p.roomId || '';
       const roomInp = document.getElementById('pRoomSearch');
       attachAutocomplete(
-        roomInp,
-        document.getElementById('pRoomList'),
+        roomInp, document.getElementById('pRoomList'),
         q => state.rooms.filter(r => roomDisplay(r).toLowerCase().includes(q)).slice(0, 20).map(r => ({ id: r.id, label: roomDisplay(r) })),
-        chosen => { selRoomId = chosen.id; },
-        () => { selRoomId = ''; }
+        chosen => { selRoomId = chosen.id; }, () => { selRoomId = ''; }
       );
       document.getElementById('saveP').onclick = () => {
         const lastName = document.getElementById('pLast').value.trim();
@@ -1079,11 +1263,9 @@
       `);
       const patInp = document.getElementById('tPatientSearch');
       attachAutocomplete(
-        patInp,
-        document.getElementById('tPatientList'),
+        patInp, document.getElementById('tPatientList'),
         q => state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 15).map(p => ({ id: p.id, label: patientDisplay(p) })),
-        chosen => { selPatId = chosen.id; },
-        () => { selPatId = ''; }
+        chosen => { selPatId = chosen.id; }, () => { selPatId = ''; }
       );
       document.getElementById('tClearPatient').onclick = () => { selPatId = ''; patInp.value = ''; };
       document.getElementById('saveTask').onclick = () => {
@@ -1102,9 +1284,29 @@
     document.getElementById('btnHeaderTask').onclick = () => openTaskModal('', '');
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) { refreshing = true; window.location.reload(); }
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          swRegistration = reg;
+          if (reg.waiting) { waitingWorker = reg.waiting; showUpdateBanner(); }
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                waitingWorker = newWorker;
+                showUpdateBanner();
+              }
+            });
+          });
+        }).catch(() => {});
+      });
     }
 
+    showPostUpdateBannerIfNeeded();
     render();
   </script>
 </body>

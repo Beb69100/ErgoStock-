@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ErgoStock" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <title>ErgoStock</title>
   <style>
     :root {
@@ -989,6 +990,11 @@
     document.getElementById('btnHeaderTask').onclick = () => openTaskModal('', '');
 
     render();
+    if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
   </script>
 </body>
 </html>

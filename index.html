@@ -1,462 +1,52 @@
-<!-- ... existing code ... -->
-      const tasks = [
-        { id: 'tsk_1', title: 'Régler le repose-pieds droit du fauteuil', patientId: 'pat_1', done: false, createdAt: new Date().toISOString() },
-        { id: 'tsk_2', title: 'Réparer la roue arrière (FR-2024-03 HS)', patientId: null, done: false, createdAt: new Date().toISOString() }
-      ];
+const tasks = [ { id: 'tsk_1', title: 'Régler le repose-pieds droit du fauteuil', patientId: 'pat_1', done: false, createdAt: new Date().toISOString() }, { id: 'tsk_2', title: 'Réparer la roue arrière (FR-2024-03 HS)', patientId: null, done: false, createdAt: new Date().toISOString() } ]; // Historique annuel des épisodes de tension par modèle/référence (aide aux achats) const tensionHistory = { '2026': { 'coussin anti-escarres': { name: 'Coussin anti-escarres', category: 'Coussin anti-escarres', count: 7, lastDate: '2026-12-18' }, 'fauteuil roulant manuel': { name: 'Fauteuil roulant manuel', category: 'Fauteuil roulant', count: 3, lastDate: '2026-11-04' }, 'déambulateur rollator 4 roues': { name: 'Déambulateur Rollator 4 roues', category: 'Déambulateur', count: 1, lastDate: '2026-06-22' } } }; return { floors, rooms, locations, categories, items, patients, tasks, tensionHistory }; } function loadData() { try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) { const demo = getDefaultDemoData(); localStorage.setItem(STORAGE_KEY, JSON.stringify(demo)); return demo; } const parsed = JSON.parse(raw); return { floors: Array.isArray(parsed.floors) ? parsed.floors : [], rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [], locations: Array.isArray(parsed.locations) ? parsed.locations : [], categories: Array.isArray(parsed.categories) ? parsed.categories : [], items: Array.isArray(parsed.items) ? parsed.items : [], patients: Array.isArray(parsed.patients) ? parsed.patients : [], tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [], tensionHistory: (parsed.tensionHistory && typeof parsed.tensionHistory === 'object') ? parsed.tensionHistory : {} }; } catch (e) { console.error('Erreur chargement localStorage:', e); return getDefaultDemoData(); } } function saveData() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) { console.error('Erreur sauvegarde localStorage:', e); showToast('Erreur de sauvegarde locale', 'error'); } updateTaskBadge(); } const state = { data: loadData(), tab: 'items', itemFilters: { search: '', category: '', status: '', locationId: '', grouped: true }, patientFilters: { search: '', status: '', floor: '' }, selectedPatientId: null, statsYear: String(new Date().getFullYear()) }; function refreshIcons() { if (window.lucide) { window.lucide.createIcons(); } } /** * Formate une date ISO (YYYY-MM-DD) en format français court (DD/MM/YYYY). */ function formatFrDate(isoDate) { if (!isoDate) return '—'; const parts = String(isoDate).slice(0, 10).split('-'); if (parts.length !== 3) return isoDate; return `${parts[2]}/${parts[1]}/${parts[0]}`; } /** * Enregistre un épisode de tension pour une référence donnée (ex: attribution ou passage en HS) * si son taux d'occupation >= 75% ou s'il ne reste plus aucun exemplaire disponible. * Déduplication par jour (max 1 épisode compté par jour et par référence). */ function recordTensionIfNeeded(itemName) { if (!itemName) return; const key = itemName.trim().toLowerCase(); const matching = state.data.items.filter(i => i.name.trim().toLowerCase() === key); if (matching.length === 0) return; const total = matching.length; const attrib = matching.filter(i => i.status === 'attribue').length; const dispo = matching.filter(i => i.status === 'dispo').length; const inTension = (attrib / total) >= 0.75 || dispo === 0; if (!inTension) return; const today = new Date().toISOString().slice(0, 10); const year = today.slice(0, 4); if (!state.data.tensionHistory || typeof state.data.tensionHistory !== 'object') { state.data.tensionHistory = {}; } if (!state.data.tensionHistory[year]) { state.data.tensionHistory[year] = {}; } const existing = state.data.tensionHistory[year][key]; if (!existing) { state.data.tensionHistory[year][key] = { name: matching[0].name.trim(), category: matching[0].category || 'Autre', count: 1, lastDate: today }; } else if (existing.lastDate !== today) { existing.count = Number(existing.count || 0) + 1; existing.lastDate = today; existing.name = matching[0].name.trim(); existing.category = matching[0].category || existing.category; } } /** * Crée un composant d'autocomplétion de patient réutilisable (recherche nom, prénom, chambre). * Remplace les longues listes 
+${escapeHtml(label)}
+ ×
+`; } function bindPatientAutocomplete(prefix) { const input = document.getElementById(`${prefix}-input`); const hidden = document.getElementById(`${prefix}-hidden`); const clearBtn = document.getElementById(`${prefix}-clear`); const results = document.getElementById(`${prefix}-results`); if (!input || !hidden || !clearBtn || !results) return; const renderResults = (query) => { const q = query.trim().toLowerCase(); const matches = state.data.patients.filter(p => { if (!q) return true; const rLabel = getRoomLabel(p.roomId); const hay = `${p.lastName} ${p.firstName} ${rLabel} ${p.status === 'domicile' ? 'domicile' : ''}`.toLowerCase(); return hay.includes(q); }).slice(0, 12); if (matches.length === 0) { results.innerHTML = `
+Aucun patient trouvé
 
-      // Historique annuel des épisodes de tension par modèle/référence (aide aux achats)
-      const tensionHistory = {
-        '2026': {
-          'coussin anti-escarres': { name: 'Coussin anti-escarres', category: 'Coussin anti-escarres', count: 7, lastDate: '2026-12-18' },
-          'fauteuil roulant manuel': { name: 'Fauteuil roulant manuel', category: 'Fauteuil roulant', count: 3, lastDate: '2026-11-04' },
-          'déambulateur rollator 4 roues': { name: 'Déambulateur Rollator 4 roues', category: 'Déambulateur', count: 1, lastDate: '2026-06-22' }
-        }
-      };
+`; } else { results.innerHTML = matches.map(p => ` ${escapeHtml(getPatientFullName(p))} ${getPatientLocationBadge(p)} `).join(''); results.querySelectorAll('button[data-pat-id]').forEach(btn => { btn.addEventListener('click', () => { const pat = getPatient(btn.dataset.patId); if (!pat) return; hidden.value = pat.id; const r = getRoomLabel(pat.roomId); input.value = `${getPatientFullName(pat)}${pat.status === 'domicile' ? ' (Domicile)' : (r ? ' — ' + r : '')}`; clearBtn.classList.remove('hidden'); results.classList.add('hidden'); }); }); } results.classList.remove('hidden'); }; input.addEventListener('focus', () => renderResults(input.value)); input.addEventListener('input', () => { hidden.value = ''; clearBtn.classList.toggle('hidden', !input.value); renderResults(input.value); }); clearBtn.addEventListener('click', () => { hidden.value = ''; input.value = ''; clearBtn.classList.add('hidden'); results.classList.add('hidden'); input.focus(); }); document.addEventListener('click', (e) => { const wrapper = document.getElementById(`${prefix}-wrapper`); if (wrapper && !wrapper.contains(e.target)) { results.classList.add('hidden'); } }); } if (state.tab === 'dashboard') { titleEl.textContent = 'Stats'; subEl.textContent = 'Occupation, alertes de tension & HS'; content.innerHTML = renderDashboard(); bindDashboardEvents(); } else if (state.tab === 'items') { // Stats HS par modèle (usure cumulée + HS actuel) const hsRanking = [...groups] .filter(g => g.totalHsEvents > 0 || g.hs > 0) .sort((a, b) => (b.totalHsEvents + b.hs) - (a.totalHsEvents + a.hs)) .slice(0, 5); // Bilan annuel des tensions (aide aux achats) const currentYear = String(new Date().getFullYear()); const availableYears = [...new Set([currentYear, ...Object.keys(state.data.tensionHistory || {})])].sort((a, b) => b.localeCompare(a)); if (!availableYears.includes(state.statsYear)) state.statsYear = availableYears[0]; const yearMap = (state.data.tensionHistory && state.data.tensionHistory[state.statsYear]) || {}; const annualRanking = Object.values(yearMap).sort((a, b) => (b.count || 0) - (a.count || 0)); return `
+Matériels qui s'abîment le plus (HS)
+${hsRanking.length === 0 ? `
+Aucun passage en HS enregistré pour le moment.
 
-      return { floors, rooms, locations, categories, items, patients, tasks, tensionHistory };
-    }
+` : `
+${hsRanking.map(g => `
+${escapeHtml(g.name)}
 
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          const demo = getDefaultDemoData();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
-          return demo;
-        }
-        const parsed = JSON.parse(raw);
-        return {
-          floors: Array.isArray(parsed.floors) ? parsed.floors : [],
-          rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [],
-          locations: Array.isArray(parsed.locations) ? parsed.locations : [],
-          categories: Array.isArray(parsed.categories) ? parsed.categories : [],
-          items: Array.isArray(parsed.items) ? parsed.items : [],
-          patients: Array.isArray(parsed.patients) ? parsed.patients : [],
-          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-          tensionHistory: (parsed.tensionHistory && typeof parsed.tensionHistory === 'object') ? parsed.tensionHistory : {}
-        };
-      } catch (e) {
-        console.error('Erreur chargement localStorage:', e);
-        return getDefaultDemoData();
-      }
-    }
+${escapeHtml(g.category)}
 
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
-      } catch (e) {
-        console.error('Erreur sauvegarde localStorage:', e);
-        showToast('Erreur de sauvegarde locale', 'error');
-      }
-      updateTaskBadge();
-    }
+${g.totalHsEvents} panne${g.totalHsEvents > 1 ? 's' : ''} ${g.hs > 0 ? `
+${g.hs} HS actuellement
 
-    const state = {
-      data: loadData(),
-      tab: 'items',
-      itemFilters: { search: '', category: '', status: '', locationId: '', grouped: true },
-      patientFilters: { search: '', status: '', floor: '' },
-      selectedPatientId: null,
-      statsYear: String(new Date().getFullYear())
-    };
-<!-- ... existing code ... -->
-    function refreshIcons() {
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
-    }
+` : ''}
+`).join('')}
+`}
+Bilan annuel (Aide aux achats)
 
-    /**
-     * Formate une date ISO (YYYY-MM-DD) en format français court (DD/MM/YYYY).
-     */
-    function formatFrDate(isoDate) {
-      if (!isoDate) return '—';
-      const parts = String(isoDate).slice(0, 10).split('-');
-      if (parts.length !== 3) return isoDate;
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
+${escapeHtml(y)}
+Comptabilise chaque passage en tension (≥ 75% attribué ou 0 dispo) pour guider les commandes de fin d'année.
 
-    /**
-     * Enregistre un épisode de tension pour une référence donnée (ex: attribution ou passage en HS)
-     * si son taux d'occupation >= 75% ou s'il ne reste plus aucun exemplaire disponible.
-     * Déduplication par jour (max 1 épisode compté par jour et par référence).
-     */
-    function recordTensionIfNeeded(itemName) {
-      if (!itemName) return;
-      const key = itemName.trim().toLowerCase();
-      const matching = state.data.items.filter(i => i.name.trim().toLowerCase() === key);
-      if (matching.length === 0) return;
+${annualRanking.length === 0 ? `
+Aucun épisode de tension enregistré en ${escapeHtml(state.statsYear)}.
 
-      const total = matching.length;
-      const attrib = matching.filter(i => i.status === 'attribue').length;
-      const dispo = matching.filter(i => i.status === 'dispo').length;
-      const inTension = (attrib / total) >= 0.75 || dispo === 0;
-      if (!inTension) return;
+` : `
+${annualRanking.map(entry => { const isPriority = entry.count >= 5; const badge = isPriority ? `Priorité achat` : (entry.count >= 2 ? `À surveiller` : `Ponctuel`); return `
+${escapeHtml(entry.name)}
 
-      const today = new Date().toISOString().slice(0, 10);
-      const year = today.slice(0, 4);
-      if (!state.data.tensionHistory || typeof state.data.tensionHistory !== 'object') {
-        state.data.tensionHistory = {};
-      }
-      if (!state.data.tensionHistory[year]) {
-        state.data.tensionHistory[year] = {};
-      }
-      const existing = state.data.tensionHistory[year][key];
-      if (!existing) {
-        state.data.tensionHistory[year][key] = {
-          name: matching[0].name.trim(),
-          category: matching[0].category || 'Autre',
-          count: 1,
-          lastDate: today
-        };
-      } else if (existing.lastDate !== today) {
-        existing.count = Number(existing.count || 0) + 1;
-        existing.lastDate = today;
-        existing.name = matching[0].name.trim();
-        existing.category = matching[0].category || existing.category;
-      }
-    }
+${badge}
+${escapeHtml(entry.category || 'Autre')} • Dernier pic : ${escapeHtml(formatFrDate(entry.lastDate))}
 
-    /**
-     * Crée un composant d'autocomplétion de patient réutilisable (recherche nom, prénom, chambre).
-     * Remplace les longues listes <select> peu pratiques sur mobile.
-     */
-    function createPatientAutocompleteHtml(prefix, initialPatientId = null) {
-      const p = initialPatientId ? getPatient(initialPatientId) : null;
-      const label = p ? `${getPatientFullName(p)}${p.status === 'domicile' ? ' (Domicile)' : (getRoomLabel(p.roomId) ? ' — ' + getRoomLabel(p.roomId) : '')}` : '';
-      return `
-        <div class="relative" id="${prefix}-wrapper">
-          <input type="hidden" name="patientId" id="${prefix}-hidden" value="${escapeHtml(p ? p.id : '')}" />
-          <div class="relative flex items-center">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none"></i>
-            <input
-              type="text"
-              id="${prefix}-input"
-              value="${escapeHtml(label)}"
-              placeholder="Taper nom, prénom ou chambre..."
-              autocomplete="off"
-              class="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
-            />
-            <button
-              type="button"
-              id="${prefix}-clear"
-              title="Retirer le patient"
-              class="${p ? '' : 'hidden'} absolute right-2 w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center hover:bg-slate-300"
-            >×</button>
-          </div>
-          <div
-            id="${prefix}-results"
-            class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-40 divide-y divide-slate-100"
-          ></div>
-        </div>
-      `;
-    }
+${entry.count}
+pic${entry.count > 1 ? 's' : ''}
 
-    function bindPatientAutocomplete(prefix) {
-      const input = document.getElementById(`${prefix}-input`);
-      const hidden = document.getElementById(`${prefix}-hidden`);
-      const clearBtn = document.getElementById(`${prefix}-clear`);
-      const results = document.getElementById(`${prefix}-results`);
-      if (!input || !hidden || !clearBtn || !results) return;
-
-      const renderResults = (query) => {
-        const q = query.trim().toLowerCase();
-        const matches = state.data.patients.filter(p => {
-          if (!q) return true;
-          const rLabel = getRoomLabel(p.roomId);
-          const hay = `${p.lastName} ${p.firstName} ${rLabel} ${p.status === 'domicile' ? 'domicile' : ''}`.toLowerCase();
-          return hay.includes(q);
-        }).slice(0, 12);
-
-        if (matches.length === 0) {
-          results.innerHTML = `<p class="px-3 py-2.5 text-xs text-slate-400 text-center">Aucun patient trouvé</p>`;
-        } else {
-          results.innerHTML = matches.map(p => `
-            <button
-              type="button"
-              data-pat-id="${escapeHtml(p.id)}"
-              class="w-full px-3 py-2 text-left hover:bg-teal-50 flex items-center justify-between gap-2 transition-colors"
-            >
-              <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(getPatientFullName(p))}</span>
-              <span class="shrink-0">${getPatientLocationBadge(p)}</span>
-            </button>
-          `).join('');
-          results.querySelectorAll('button[data-pat-id]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const pat = getPatient(btn.dataset.patId);
-              if (!pat) return;
-              hidden.value = pat.id;
-              const r = getRoomLabel(pat.roomId);
-              input.value = `${getPatientFullName(pat)}${pat.status === 'domicile' ? ' (Domicile)' : (r ? ' — ' + r : '')}`;
-              clearBtn.classList.remove('hidden');
-              results.classList.add('hidden');
-            });
-          });
-        }
-        results.classList.remove('hidden');
-      };
-
-      input.addEventListener('focus', () => renderResults(input.value));
-      input.addEventListener('input', () => {
-        hidden.value = '';
-        clearBtn.classList.toggle('hidden', !input.value);
-        renderResults(input.value);
-      });
-      clearBtn.addEventListener('click', () => {
-        hidden.value = '';
-        input.value = '';
-        clearBtn.classList.add('hidden');
-        results.classList.add('hidden');
-        input.focus();
-      });
-      document.addEventListener('click', (e) => {
-        const wrapper = document.getElementById(`${prefix}-wrapper`);
-        if (wrapper && !wrapper.contains(e.target)) {
-          results.classList.add('hidden');
-        }
-      });
-    }
-<!-- ... existing code ... -->
-      if (state.tab === 'dashboard') {
-        titleEl.textContent = 'Stats';
-        subEl.textContent = 'Occupation, alertes de tension & HS';
-        content.innerHTML = renderDashboard();
-        bindDashboardEvents();
-      } else if (state.tab === 'items') {
-<!-- ... existing code ... -->
-      // Stats HS par modèle (usure cumulée + HS actuel)
-      const hsRanking = [...groups]
-        .filter(g => g.totalHsEvents > 0 || g.hs > 0)
-        .sort((a, b) => (b.totalHsEvents + b.hs) - (a.totalHsEvents + a.hs))
-        .slice(0, 5);
-
-      // Bilan annuel des tensions (aide aux achats)
-      const currentYear = String(new Date().getFullYear());
-      const availableYears = [...new Set([currentYear, ...Object.keys(state.data.tensionHistory || {})])].sort((a, b) => b.localeCompare(a));
-      if (!availableYears.includes(state.statsYear)) state.statsYear = availableYears[0];
-      const yearMap = (state.data.tensionHistory && state.data.tensionHistory[state.statsYear]) || {};
-      const annualRanking = Object.values(yearMap).sort((a, b) => (b.count || 0) - (a.count || 0));
-
-      return `
-        <div class="space-y-4">
-<!-- ... existing code ... -->
-          <!-- Stats HS / Usure -->
-          <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <div class="flex items-center gap-2 mb-3">
-              <i data-lucide="wrench" class="w-4 h-4 text-red-600"></i>
-              <h2 class="text-sm font-bold text-slate-900">Matériels qui s'abîment le plus (HS)</h2>
-            </div>
-            ${hsRanking.length === 0 ? `<p class="text-sm text-slate-500 py-2">Aucun passage en HS enregistré pour le moment.</p>` : `
-              <div class="divide-y divide-slate-100">
-                ${hsRanking.map(g => `
-                  <div class="py-2.5 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <p class="text-sm font-medium text-slate-800 truncate">${escapeHtml(g.name)}</p>
-                      <p class="text-xs text-slate-500">${escapeHtml(g.category)}</p>
-                    </div>
-                    <div class="text-right shrink-0">
-                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-100">${g.totalHsEvents} panne${g.totalHsEvents > 1 ? 's' : ''}</span>
-                      ${g.hs > 0 ? `<p class="text-[11px] text-red-600 font-medium mt-0.5">${g.hs} HS actuellement</p>` : ''}
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            `}
-          </section>
-
-          <!-- Bilan annuel des tensions (Aide aux achats) -->
-          <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2 min-w-0">
-                <i data-lucide="shopping-cart" class="w-4 h-4 text-teal-600 shrink-0"></i>
-                <h2 class="text-sm font-bold text-slate-900 truncate">Bilan annuel (Aide aux achats)</h2>
-              </div>
-              <select id="stats-year-select" class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shrink-0">
-                ${availableYears.map(y => `<option value="${escapeHtml(y)}" ${state.statsYear === y ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}
-              </select>
-            </div>
-            <p class="text-xs text-slate-500 mb-3">Comptabilise chaque passage en tension (≥ 75% attribué ou 0 dispo) pour guider les commandes de fin d'année.</p>
-
-            ${annualRanking.length === 0 ? `<p class="text-sm text-slate-500 py-3 text-center">Aucun épisode de tension enregistré en ${escapeHtml(state.statsYear)}.</p>` : `
-              <div class="divide-y divide-slate-100">
-                ${annualRanking.map(entry => {
-                  const isPriority = entry.count >= 5;
-                  const badge = isPriority
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Priorité achat</span>`
-                    : (entry.count >= 2
-                      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">À surveiller</span>`
-                      : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Ponctuel</span>`);
-                  return `
-                    <div class="py-2.5 flex items-center justify-between gap-3">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(entry.name)}</p>
-                          ${badge}
-                        </div>
-                        <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(entry.category || 'Autre')} • Dernier pic : ${escapeHtml(formatFrDate(entry.lastDate))}</p>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <span class="text-sm font-bold text-slate-900">${entry.count}</span>
-                        <p class="text-[10px] text-slate-400">pic${entry.count > 1 ? 's' : ''}</p>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-              <div class="pt-3 mt-1 border-t border-slate-100 flex justify-end">
-                <button type="button" onclick="resetTensionYear('${escapeHtml(state.statsYear)}')" class="text-[11px] font-medium text-slate-400 hover:text-red-600 transition-colors">
-                  Réinitialiser l'année ${escapeHtml(state.statsYear)}
-                </button>
-              </div>
-            `}
-          </section>
-        </div>
-      `;
-    }
-
-    function bindDashboardEvents() {
-      document.getElementById('stats-year-select')?.addEventListener('change', (e) => {
-        state.statsYear = e.target.value;
-        render();
-      });
-    }
-
-    window.resetTensionYear = function(year) {
-      openConfirmModal(
-        `Réinitialiser le bilan ${year} ?`,
-        `Tout l'historique des épisodes de tension de l'année ${year} sera effacé.`,
-        'Réinitialiser',
-        () => {
-          if (state.data.tensionHistory && state.data.tensionHistory[year]) {
-            delete state.data.tensionHistory[year];
-          }
-          saveData();
-          showToast(`Bilan ${year} réinitialisé`);
-          render();
-        }
-      );
-    };
-<!-- ... existing code ... -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Patient associé</label>
-            ${createPatientAutocompleteHtml('modal-task-pat', patient ? patient.id : null)}
-          </div>
-          <div class="flex gap-2 justify-end pt-1">
-            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Annuler</button>
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold">Ajouter la tâche</button>
-          </div>
-        </form>
-      `, (panel) => {
-        bindPatientAutocomplete('modal-task-pat');
-        const input = panel.querySelector('input[name="title"]');
-        if (input) {
-          input.focus();
-          const len = input.value.length;
-          input.setSelectionRange(len, len);
-        }
-        panel.querySelector('#quick-item-task-form').onsubmit = (e) => {
-          e.preventDefault();
-          const title = e.target.title.value.trim();
-          if (!title) return;
-          state.data.tasks.unshift({
-            id: uid('tsk'),
-            title,
-            patientId: e.target.patientId.value || null,
-            done: false,
-            createdAt: new Date().toISOString()
-          });
-          saveData();
-          closeModal();
-          showToast('Tâche ajoutée');
-          updateTaskBadge();
-        };
-      });
-    };
-<!-- ... existing code ... -->
-          item.status = newStatus;
-          if (newStatus === 'hs') {
-            item.hsCount = Number(item.hsCount || 0) + 1;
-            recordTensionIfNeeded(item.name);
-          }
-          saveData();
-          closeModal();
-          showToast(newStatus === 'hs' ? 'Retour enregistré en HS (+1 stat)' : 'Retour enregistré en Dispo');
-          render();
-        };
-      });
-    };
-<!-- ... existing code ... -->
-          const it = state.data.items.find(i => i.id === e.target.itemId.value);
-          if (it) {
-            it.status = 'attribue';
-            it.patientId = patientId;
-            recordTensionIfNeeded(it.name);
-            saveData();
-            closeModal();
-            showToast('Matériel attribué');
-            render();
-          }
-        };
-      });
-    };
-<!-- ... existing code ... -->
-          <form id="quick-task-form" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
-            <input name="title" required placeholder="Ex : Régler le fauteuil de Mme Michu..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-            <div class="flex gap-2 items-start">
-              <div class="flex-1 min-w-0">
-                ${createPatientAutocompleteHtml('quick-task-pat', null)}
-              </div>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 shrink-0">Ajouter</button>
-            </div>
-          </form>
-<!-- ... existing code ... -->
-    function bindTasksEvents() {
-      bindPatientAutocomplete('quick-task-pat');
-      const form = document.getElementById('quick-task-form');
-      if (form) {
-        form.onsubmit = (e) => {
-          e.preventDefault();
-          const title = e.target.title.value.trim();
-          if (!title) return;
-          state.data.tasks.unshift({
-            id: uid('tsk'),
-            title,
-            patientId: e.target.patientId.value || null,
-            done: false,
-            createdAt: new Date().toISOString()
-          });
-          saveData();
-          showToast('Tâche ajoutée');
-          render();
-        };
-      }
-    }
-<!-- ... existing code ... -->
-                state.data = {
-                  floors: Array.isArray(parsed.floors) ? parsed.floors : [],
-                  rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [],
-                  locations: Array.isArray(parsed.locations) ? parsed.locations : [],
-                  categories: Array.isArray(parsed.categories) ? parsed.categories : [],
-                  items: parsed.items,
-                  patients: parsed.patients,
-                  tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-                  tensionHistory: (parsed.tensionHistory && typeof parsed.tensionHistory === 'object') ? parsed.tensionHistory : {}
-                };
-                saveData();
-                showToast('Données importées avec succès');
-                render();
-              },
-              false
-            );
-<!-- ... existing code ... -->
-          items: [],
-          patients: [],
-          tasks: [],
-          tensionHistory: {}
-        };
-        saveData();
-        showToast('Données réinitialisées');
-        render();
-      });
-    };
-<!-- ... existing code ... -->
+`; }).join('')}
+Réinitialiser l'année ${escapeHtml(state.statsYear)}
+`}
+`; } function bindDashboardEvents() { document.getElementById('stats-year-select')?.addEventListener('change', (e) => { state.statsYear = e.target.value; render(); }); } window.resetTensionYear = function(year) { openConfirmModal( `Réinitialiser le bilan ${year} ?`, `Tout l'historique des épisodes de tension de l'année ${year} sera effacé.`, 'Réinitialiser', () => { if (state.data.tensionHistory && state.data.tensionHistory[year]) { delete state.data.tensionHistory[year]; } saveData(); showToast(`Bilan ${year} réinitialisé`); render(); } ); };
+Patient associé ${createPatientAutocompleteHtml('modal-task-pat', patient ? patient.id : null)}
+Annuler Ajouter la tâche
+`, (panel) => { bindPatientAutocomplete('modal-task-pat'); const input = panel.querySelector('input[name="title"]'); if (input) { input.focus(); const len = input.value.length; input.setSelectionRange(len, len); } panel.querySelector('#quick-item-task-form').onsubmit = (e) => { e.preventDefault(); const title = e.target.title.value.trim(); if (!title) return; state.data.tasks.unshift({ id: uid('tsk'), title, patientId: e.target.patientId.value || null, done: false, createdAt: new Date().toISOString() }); saveData(); closeModal(); showToast('Tâche ajoutée'); updateTaskBadge(); }; }); }; item.status = newStatus; if (newStatus === 'hs') { item.hsCount = Number(item.hsCount || 0) + 1; recordTensionIfNeeded(item.name); } saveData(); closeModal(); showToast(newStatus === 'hs' ? 'Retour enregistré en HS (+1 stat)' : 'Retour enregistré en Dispo'); render(); }; }); }; const it = state.data.items.find(i => i.id === e.target.itemId.value); if (it) { it.status = 'attribue'; it.patientId = patientId; recordTensionIfNeeded(it.name); saveData(); closeModal(); showToast('Matériel attribué'); render(); } }; }); };
+Ex : Régler le fauteuil de Mme Michu...
+${createPatientAutocompleteHtml('quick-task-pat', null)}
+Ajouter
+function bindTasksEvents() { bindPatientAutocomplete('quick-task-pat'); const form = document.getElementById('quick-task-form'); if (form) { form.onsubmit = (e) => { e.preventDefault(); const title = e.target.title.value.trim(); if (!title) return; state.data.tasks.unshift({ id: uid('tsk'), title, patientId: e.target.patientId.value || null, done: false, createdAt: new Date().toISOString() }); saveData(); showToast('Tâche ajoutée'); render(); }; } } state.data = { floors: Array.isArray(parsed.floors) ? parsed.floors : [], rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [], locations: Array.isArray(parsed.locations) ? parsed.locations : [], categories: Array.isArray(parsed.categories) ? parsed.categories : [], items: parsed.items, patients: parsed.patients, tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [], tensionHistory: (parsed.tensionHistory && typeof parsed.tensionHistory === 'object') ? parsed.tensionHistory : {} }; saveData(); showToast('Données importées avec succès'); render(); }, false ); items: [], patients: [], tasks: [], tensionHistory: {} }; saveData(); showToast('Données réinitialisées'); render(); }); };

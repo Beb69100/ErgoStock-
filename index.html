@@ -7,26 +7,29 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ErgoStock" />
-  <title>ErgoStock — EHPAD</title>
+  <title>ErgoStock</title>
   <style>
     :root {
-      --bg: #f4f6f5;
+      --bg: #f3f6f5;
       --surface: #ffffff;
-      --surface-2: #eef2f1;
-      --text: #14201e;
-      --muted: #5c6e6a;
+      --surface-2: #edf2f0;
+      --text: #13211f;
+      --muted: #5a6d69;
       --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --primary-soft: #e4f4f1;
       --primary-ink: #ffffff;
-      --primary-soft: #e6f4f1;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
       --warn: #b45309;
       --warn-soft: #fef3c7;
       --danger: #b91c1c;
       --danger-soft: #fee2e2;
-      --ok: #15803d;
-      --ok-soft: #dcfce7;
-      --border: #d8e0dd;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --border: #d7e0dd;
       --radius: 14px;
-      --shadow: 0 2px 10px rgba(20, 32, 30, 0.06);
+      --shadow: 0 2px 10px rgba(19, 33, 31, 0.06);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -34,30 +37,28 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+      line-height: 1.4;
     }
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.94);
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(255,255,255,0.95);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
+    .brand-icon {
       width: 34px; height: 34px; border-radius: 10px;
       background: var(--primary); color: var(--primary-ink);
-      display: grid; place-items: center; font-weight: 700; font-size: 15px;
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: -0.5px;
     }
-    h1 { margin: 0; font-size: 17px; line-height: 1.15; }
+    h1 { margin: 0; font-size: 17px; }
+    h2 { margin: 0 0 8px; font-size: 16px; }
+    h3 { margin: 0 0 12px; font-size: 17px; }
     .subtitle { font-size: 12px; color: var(--muted); }
-    main { max-width: 920px; margin: 0 auto; padding: 14px; }
+    main { max-width: 960px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -68,57 +69,77 @@
     }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 15px;
-      background: var(--surface);
-      color: var(--text);
-      font-family: inherit;
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 580px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
-    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15,118,110,0.25); border-color: var(--primary); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 580px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; box-shadow: var(--shadow);
+    }
+    .kpi-val { font-size: 22px; font-weight: 800; line-height: 1.1; }
+    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-top: 2px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .field { margin-bottom: 10px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
-    button {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 15px; background: var(--surface); color: var(--text); font-family: inherit;
     }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(15,118,110,0.22); border-color: var(--primary);
+    }
+    button {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: background 0.15s;
+    }
+    button:active { transform: scale(0.98); }
     button.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
-    button.ghost { background: var(--surface-2); border-color: transparent; color: var(--muted); font-size: 13px; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.ghost { background: var(--surface-2); border-color: transparent; color: var(--muted); }
     button.danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
-    button.small { padding: 6px 10px; font-size: 12px; }
+    button.small { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+    button.icon-btn { padding: 5px 8px; font-size: 12px; border-radius: 8px; }
     .pill {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      white-space: nowrap;
     }
     .pill.ok { background: var(--ok-soft); color: var(--ok); }
     .pill.warn { background: var(--warn-soft); color: var(--warn); }
     .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.info { background: var(--info-soft); color: var(--info); }
     .pill.neutral { background: var(--surface-2); color: var(--muted); }
     .bar-wrap { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
     .bar { height: 100%; background: var(--primary); transition: width 0.2s; }
     .bar.warn { background: var(--warn); }
     .bar.danger { background: var(--danger); }
-    .item-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .unit-row {
+      background: var(--surface-2); border-radius: 10px; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip button { border: none; background: transparent; padding: 0; font-size: 14px; color: var(--muted); line-height: 1; }
     .autocomplete-box { position: relative; }
     .autocomplete-list {
-      position: absolute; left: 0; right: 0; top: 100%; z-index: 40;
+      position: absolute; left: 0; right: 0; top: 100%; z-index: 45;
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.12); max-height: 210px; overflow-y: auto; margin-top: 4px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.12); max-height: 210px; overflow-y: auto; margin-top: 4px;
     }
-    .autocomplete-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--surface-2); font-size: 14px; }
+    .autocomplete-item {
+      padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--surface-2); font-size: 14px;
+    }
     .autocomplete-item:last-child { border-bottom: none; }
     .autocomplete-item:hover { background: var(--primary-soft); }
+    .task-done { text-decoration: line-through; color: var(--muted); }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: var(--surface); border-top: 1px solid var(--border);
@@ -128,7 +149,7 @@
     nav.bottom button {
       border: none; border-radius: 0; background: transparent;
       padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-      font-size: 11px; color: var(--muted);
+      font-size: 11px; color: var(--muted); font-weight: 600;
     }
     nav.bottom button.active { color: var(--primary); background: var(--primary-soft); }
     .modal-backdrop {
@@ -138,28 +159,30 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto;
       background: var(--surface); border-radius: 18px 18px 0 0; padding: 18px;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.18);
     }
     .toast {
-      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
-      background: var(--text); color: #fff; padding: 9px 14px; border-radius: 999px;
-      font-size: 13px; z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: #fff; padding: 9px 15px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s;
     }
     .toast.show { opacity: 1; }
     .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 14px; }
+    details summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--primary); margin-top: 8px; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="brand-badge">ES</div>
+      <div class="brand-icon">ES</div>
       <div>
         <h1>ErgoStock</h1>
-        <div class="subtitle" id="headerSub">Gestion matériel EHPAD</div>
+        <div class="subtitle" id="headerSub">Gestion matériel</div>
       </div>
     </div>
-    <button class="small ghost" id="btnQuickTaskHeader">+ Tâche</button>
+    <button class="small ghost" id="btnHeaderTask">+ Tâche</button>
   </header>
 
   <main id="app"></main>
@@ -178,49 +201,70 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'ergostock_v1';
+    const STORAGE_KEY = 'ergostock_data_v2';
     const TENSION_THRESHOLD = 0.75;
 
     const DEFAULT_DATA = {
-      categories: ['Fauteuil roulant', 'Coussin anti-escarre', 'Déambulateur', 'Lève-malade', 'Attelle / Positionnement'],
+      categories: [
+        'Fauteuil roulant',
+        'Coussin anti-escarre',
+        'Déambulateur',
+        'Lève-malade',
+        'Attelle / Positionnement',
+        'Lit / Matelas'
+      ],
       reserves: ['Réserve RDC', 'Local Étage 1', 'Local Étage 3'],
       floors: 6,
       rooms: Array.from({ length: 80 }, (_, i) => {
-        const floor = Math.floor(i / 14) + 1;
-        const num = floor * 100 + (i % 14) + 1;
-        return { id: 'r_' + num, number: String(num), floor: Math.min(floor, 6) };
+        const floor = Math.min(6, Math.floor(i / 14) + 1);
+        const idx = (i % 14) + 1;
+        const number = String(floor * 100 + idx);
+        return { id: 'r_' + number, number, floor };
       }),
       patients: [
-        { id: 'p1', firstName: 'Madeleine', lastName: 'Michu', roomId: 'r_201', status: 'EHPAD', notes: '' },
-        { id: 'p2', firstName: 'Robert', lastName: 'Lefèvre', roomId: 'r_304', status: 'Retour domicile', notes: 'Week-end famille' },
-        { id: 'p3', firstName: 'Simone', lastName: 'Durand', roomId: 'r_102', status: 'EHPAD', notes: '' }
+        { id: 'p1', lastName: 'Michu', firstName: 'Madeleine', roomId: 'r_201', status: 'EHPAD', notes: '' },
+        { id: 'p2', lastName: 'Lefèvre', firstName: 'Robert', roomId: 'r_304', status: 'Retour domicile', notes: 'Parti en famille avec coussin' },
+        { id: 'p3', lastName: 'Durand', firstName: 'Simone', roomId: 'r_102', status: 'EHPAD', notes: '' }
       ],
       items: [
         { id: 'm1', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'dispo', reserve: 'Réserve RDC', patientId: null, size: '42x42', ref: 'RH-42', serial: 'SN-01', notes: '' },
         { id: 'm2', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p1', size: '42x42', ref: 'RH-42', serial: 'SN-02', notes: '' },
         { id: 'm3', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p2', size: '42x42', ref: 'RH-42', serial: 'SN-03', notes: 'Emmené à domicile' },
-        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p1', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: '' },
-        { id: 'm5', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
+        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p1', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: 'Repose-pieds à régler' },
+        { id: 'm5', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'dispo', reserve: 'Local Étage 1', patientId: null, size: '45 cm', ref: 'INV-45', serial: 'FR-12', notes: '' },
+        { id: 'm6', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
       ],
       tasks: [
-        { id: 't1', text: 'Régler repose-pieds fauteuil', patientId: 'p1', itemId: 'm4', done: false }
+        { id: 't1', text: 'Régler le repose-pieds du fauteuil', patientId: 'p1', itemId: 'm4', done: false }
       ],
       tensionLog: {
-        '2026': { 'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-03-12' } }
+        '2026': {
+          'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-12-20' }
+        }
       }
     };
 
     let state = loadState();
     let currentTab = 'materiel';
-    let searchQuery = '';
-    let filterCategory = '';
+    let matSearch = '';
+    let matCat = '';
+    let matReserve = '';
+    let matStatus = '';
+    let patSearch = '';
+    let patStatus = '';
+    let taskFilter = 'todo';
+    let statsYear = String(new Date().getFullYear());
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ergostock_v1');
         if (!raw) return structuredClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {} };
+        const p = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_DATA),
+          ...p,
+          tensionLog: p.tensionLog || {}
+        };
       } catch {
         return structuredClone(DEFAULT_DATA);
       }
@@ -235,9 +279,8 @@
       const year = String(new Date().getFullYear());
       const today = new Date().toISOString().slice(0, 10);
       if (!state.tensionLog[year]) state.tensionLog[year] = {};
-      const groups = groupItems();
       let changed = false;
-      for (const g of groups) {
+      for (const g of groupItems()) {
         const ratio = g.total ? g.assigned / g.total : 0;
         const inTension = g.total > 0 && (ratio >= TENSION_THRESHOLD || g.available === 0);
         if (inTension) {
@@ -253,6 +296,10 @@
       if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -261,11 +308,20 @@
       toast._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    function patientLabel(p) {
+    function getRoom(roomId) {
+      return state.rooms.find(r => r.id === roomId) || null;
+    }
+
+    function getPatient(patientId) {
+      return state.patients.find(p => p.id === patientId) || null;
+    }
+
+    function patientDisplay(p) {
       if (!p) return 'Patient inconnu';
-      const room = state.rooms.find(r => r.id === p.roomId);
-      const roomTxt = room ? `Ch. ${room.number} (Ét. ${room.floor})` : 'Sans chambre';
-      return `${p.lastName.toUpperCase()} ${p.firstName} — ${roomTxt}`;
+      const r = getRoom(p.roomId);
+      const roomTxt = r ? `Ch. ${r.number} (Ét. ${r.floor})` : 'Sans chambre';
+      const homeTag = p.status === 'Retour domicile' ? ' [Domicile]' : p.status === 'Sorti' ? ' [Sorti]' : '';
+      return `${p.lastName.toUpperCase()} ${p.firstName} — ${roomTxt}${homeTag}`;
     }
 
     function groupItems() {
@@ -282,12 +338,15 @@
         else if (it.status === 'hs') g.hs++;
         g.items.push(it);
       }
-      return Array.from(map.values());
+      return Array.from(map.values()).sort((a, b) => a.model.localeCompare(b.model, 'fr'));
     }
 
     function render() {
       syncTensionLog();
       document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
+      const todoCount = state.tasks.filter(t => !t.done).length;
+      document.getElementById('headerSub').textContent = `${state.items.length} matériels • ${state.patients.length} patients${todoCount ? ` • ${todoCount} tâche${todoCount > 1 ? 's' : ''}` : ''}`;
+
       const app = document.getElementById('app');
       if (currentTab === 'materiel') renderMateriel(app);
       else if (currentTab === 'patients') renderPatients(app);
@@ -296,166 +355,261 @@
       else if (currentTab === 'reglages') renderReglages(app);
     }
 
+    /* ==================== MATERIEL ==================== */
     function renderMateriel(app) {
-      const q = searchQuery.trim().toLowerCase();
+      const q = matSearch.trim().toLowerCase();
       const groups = groupItems().filter(g => {
-        if (filterCategory && g.category !== filterCategory) return false;
-        if (!q) return true;
-        const matchGroup = `${g.model} ${g.category}`.toLowerCase().includes(q);
-        const matchItem = g.items.some(it => {
-          const p = state.patients.find(x => x.id === it.patientId);
-          const pStr = p ? `${p.firstName} ${p.lastName} ${state.rooms.find(r => r.id === p.roomId)?.number || ''}` : '';
-          return `${it.ref || ''} ${it.serial || ''} ${it.size || ''} ${it.reserve || ''} ${it.notes || ''} ${pStr}`.toLowerCase().includes(q);
+        if (matCat && g.category !== matCat) return false;
+        const matchUnit = g.items.some(it => {
+          if (matReserve && it.reserve !== matReserve) return false;
+          if (matStatus && it.status !== matStatus) return false;
+          if (!q) return true;
+          const p = getPatient(it.patientId);
+          const r = p ? getRoom(p.roomId) : null;
+          const hay = [
+            g.model, g.category, it.ref, it.serial, it.size, it.reserve, it.notes,
+            p ? `${p.firstName} ${p.lastName} ${p.status}` : '',
+            r ? `${r.number} etage ${r.floor}` : ''
+          ].filter(Boolean).join(' ').toLowerCase();
+          return hay.includes(q);
         });
-        return matchGroup || matchItem;
+        return matchUnit;
       });
 
       app.innerHTML = `
         <div class="card">
           <div class="row-between" style="margin-bottom:8px;">
-            <strong>Recherche rapide</strong>
-            <button class="ghost small" id="btnAddItem">+ Ajouter matériel</button>
+            <strong>Rechercher un matériel</strong>
+            <button class="ghost small" id="btnAddItem">+ Ajouter</button>
           </div>
-          <div class="grid-2">
-            <input id="searchInput" type="search" placeholder="Modèle, réf, réserve, patient, chambre..." value="${esc(searchQuery)}" />
-            <select id="catFilter">
+          <div class="field" style="margin-bottom:8px;">
+            <input id="matSearchInput" type="search" placeholder="Modèle, réf, n° série, réserve, patient, chambre..." value="${esc(matSearch)}" />
+          </div>
+          <div class="grid-3">
+            <select id="matCatFilter">
               <option value="">Toutes catégories</option>
-              ${state.categories.map(c => `<option value="${esc(c)}" ${filterCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              ${state.categories.map(c => `<option value="${esc(c)}" ${matCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+            <select id="matResFilter">
+              <option value="">Toutes réserves</option>
+              ${state.reserves.map(r => `<option value="${esc(r)}" ${matReserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
+            </select>
+            <select id="matStatusFilter">
+              <option value="">Tous statuts</option>
+              <option value="dispo" ${matStatus === 'dispo' ? 'selected' : ''}>Disponibles</option>
+              <option value="attribue" ${matStatus === 'attribue' ? 'selected' : ''}>Occupés</option>
+              <option value="hs" ${matStatus === 'hs' ? 'selected' : ''}>HS</option>
             </select>
           </div>
         </div>
+
         ${groups.length ? groups.map(g => {
-          const reservesDispo = {};
+          const byReserve = {};
           g.items.filter(i => i.status === 'dispo').forEach(i => {
-            const r = i.reserve || 'Réserve';
-            reservesDispo[r] = (reservesDispo[r] || 0) + 1;
+            const k = i.reserve || 'Sans réserve';
+            byReserve[k] = (byReserve[k] || 0) + 1;
           });
-          const dispoTxt = Object.entries(reservesDispo).map(([r, n]) => `${n} (${r})`).join(', ') || '0';
-          const assignedList = g.items.filter(i => i.status === 'attribue').map(i => {
-            const p = state.patients.find(x => x.id === i.patientId);
-            const tag = p?.status === 'Retour domicile' ? ' [Domicile]' : '';
-            return `${p ? `${p.lastName} ${p.firstName}` : 'Patient'}${tag}`;
+          const dispoSummary = Object.entries(byReserve).map(([r, n]) => `${n} en ${r}`).join(', ') || 'Aucun';
+          const occPct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
+          const occCls = occPct >= 90 || g.available === 0 ? 'danger' : occPct >= 75 ? 'warn' : 'neutral';
+
+          const visibleUnits = g.items.filter(it => {
+            if (matReserve && it.reserve !== matReserve) return false;
+            if (matStatus && it.status !== matStatus) return false;
+            if (!q) return true;
+            const p = getPatient(it.patientId);
+            const r = p ? getRoom(p.roomId) : null;
+            const hay = [
+              g.model, g.category, it.ref, it.serial, it.size, it.reserve, it.notes,
+              p ? `${p.firstName} ${p.lastName} ${p.status}` : '',
+              r ? `${r.number} etage ${r.floor}` : ''
+            ].filter(Boolean).join(' ').toLowerCase();
+            return hay.includes(q);
           });
+
           return `
             <div class="card">
               <div class="row-between">
                 <div>
-                  <strong>${esc(g.model)}</strong>
-                  <div class="subtitle">${esc(g.category)} • Total : ${g.total}</div>
+                  <strong style="font-size:16px;">${esc(g.model)}</strong>
+                  <div class="subtitle">${esc(g.category)} • ${g.total} exemplaire${g.total > 1 ? 's' : ''}</div>
                 </div>
                 <div class="row">
                   <span class="pill ok">Dispo : ${g.available}</span>
                   <span class="pill warn">Occupé : ${g.assigned}</span>
                   ${g.hs ? `<span class="pill danger">HS : ${g.hs}</span>` : ''}
+                  <span class="pill ${occCls}">${occPct}%</span>
                 </div>
               </div>
-              <div class="item-meta"><strong>Dispo :</strong> ${esc(dispoTxt)}</div>
-              ${assignedList.length ? `<div class="item-meta"><strong>Occupé :</strong> ${esc(assignedList.join(' • '))}</div>` : ''}
-              <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
-                ${g.items.map(it => {
-                  const p = state.patients.find(x => x.id === it.patientId);
-                  const meta = [it.size, it.ref && `Réf ${it.ref}`, it.serial && `N° ${it.serial}`, it.notes].filter(Boolean).join(' • ');
-                  return `
-                    <div class="row-between" style="background:var(--surface-2); padding:8px 10px; border-radius:10px;">
-                      <div>
-                        <div style="font-size:13px; font-weight:600;">
-                          ${it.status === 'dispo' ? `🟢 Dispo (${esc(it.reserve || '-')})` : it.status === 'attribue' ? `🟡 ${esc(patientLabel(p))}` : `🔴 HS (${esc(it.reserve || '-')})`}
+              <div class="subtitle" style="margin-top:6px;"><strong>Stock dispo :</strong> ${esc(dispoSummary)}</div>
+              <details ${q || matStatus || matReserve || g.items.length <= 4 ? 'open' : ''}>
+                <summary>Voir le détail (${visibleUnits.length})</summary>
+                <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                  ${visibleUnits.map(it => {
+                    const p = getPatient(it.patientId);
+                    const meta = [it.size, it.ref && `Réf ${it.ref}`, it.serial && `N° ${it.serial}`, it.notes].filter(Boolean).join(' • ');
+                    return `
+                      <div class="unit-row">
+                        <div style="min-width:180px; flex:1;">
+                          <div style="font-size:13px; font-weight:600;">
+                            ${it.status === 'dispo' ? `🟢 Dispo — ${esc(it.reserve || 'Sans réserve')}` : it.status === 'attribue' ? `🟡 ${esc(patientDisplay(p))}` : `🔴 HS — ${esc(it.reserve || 'Sans réserve')}`}
+                          </div>
+                          ${meta ? `<div class="subtitle">${esc(meta)}</div>` : ''}
                         </div>
-                        ${meta ? `<div class="subtitle">${esc(meta)}</div>` : ''}
+                        <div class="row">
+                          <button class="small" onclick="openTaskModal('${it.id}', '${p ? p.id : ''}')">Tâche</button>
+                          ${it.status === 'dispo' ? `<button class="small primary" onclick="openAssignModal('${it.id}')">Attribuer</button>` : ''}
+                          ${it.status === 'attribue' ? `<button class="small" onclick="openReturnModal('${it.id}')">Retour</button>` : ''}
+                          ${it.status === 'hs' ? `<button class="small" onclick="markItemDispo('${it.id}')">Remettre dispo</button>` : ''}
+                          <button class="small ghost" title="Dupliquer" onclick="duplicateItem('${it.id}')">Dupliquer</button>
+                          <button class="small ghost" onclick="openItemModal('${it.id}')">Éditer</button>
+                        </div>
                       </div>
-                      <div class="row">
-                        <button class="small" onclick="openTaskModal('${it.id}', '${p ? p.id : ''}')">Tâche</button>
-                        ${it.status === 'dispo' ? `<button class="small primary" onclick="openAssignModal('${it.id}')">Attribuer</button>` : ''}
-                        ${it.status === 'attribue' ? `<button class="small" onclick="openReturnModal('${it.id}')">Retour</button>` : ''}
-                        ${it.status === 'hs' ? `<button class="small" onclick="setItemDispo('${it.id}')">Remettre dispo</button>` : ''}
-                        <button class="small ghost" onclick="openItemModal('${it.id}')">Éditer</button>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+                    `;
+                  }).join('')}
+                </div>
+              </details>
             </div>
           `;
-        }).join('') : `<div class="card empty">Aucun matériel trouvé.</div>`}
+        }).join('') : `<div class="card empty">Aucun matériel ne correspond à votre recherche.</div>`}
       `;
 
-      document.getElementById('searchInput').oninput = e => { searchQuery = e.target.value; renderMateriel(app); };
-      document.getElementById('catFilter').onchange = e => { filterCategory = e.target.value; renderMateriel(app); };
+      document.getElementById('matSearchInput').oninput = e => { matSearch = e.target.value; renderMateriel(app); };
+      document.getElementById('matCatFilter').onchange = e => { matCat = e.target.value; renderMateriel(app); };
+      document.getElementById('matResFilter').onchange = e => { matReserve = e.target.value; renderMateriel(app); };
+      document.getElementById('matStatusFilter').onchange = e => { matStatus = e.target.value; renderMateriel(app); };
       document.getElementById('btnAddItem').onclick = () => openItemModal(null);
     }
 
+    /* ==================== PATIENTS ==================== */
     function renderPatients(app) {
+      const q = patSearch.trim().toLowerCase();
+      const list = state.patients
+        .filter(p => {
+          if (patStatus && p.status !== patStatus) return false;
+          if (!q) return true;
+          const r = getRoom(p.roomId);
+          return `${p.lastName} ${p.firstName} ${p.notes || ''} ${r ? `chambre ${r.number} etage ${r.floor}` : ''}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr'));
+
       app.innerHTML = `
-        <div class="card row-between">
-          <strong>Patients (${state.patients.length})</strong>
-          <button class="primary small" id="btnAddPatient">+ Patient</button>
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>Patients (${list.length}/${state.patients.length})</strong>
+            <button class="primary small" id="btnAddPatient">+ Patient</button>
+          </div>
+          <div class="grid-2">
+            <input id="patSearchInput" type="search" placeholder="Nom, prénom, n° chambre..." value="${esc(patSearch)}" />
+            <select id="patStatusFilter">
+              <option value="">Tous statuts</option>
+              <option value="EHPAD" ${patStatus === 'EHPAD' ? 'selected' : ''}>En EHPAD</option>
+              <option value="Retour domicile" ${patStatus === 'Retour domicile' ? 'selected' : ''}>Retour domicile</option>
+              <option value="Sorti" ${patStatus === 'Sorti' ? 'selected' : ''}>Sorti</option>
+            </select>
+          </div>
         </div>
-        ${state.patients.map(p => {
+
+        ${list.length ? list.map(p => {
+          const r = getRoom(p.roomId);
           const assigned = state.items.filter(i => i.patientId === p.id);
+          const statusCls = p.status === 'Retour domicile' ? 'info' : p.status === 'Sorti' ? 'neutral' : 'ok';
           return `
             <div class="card">
               <div class="row-between">
                 <div>
-                  <strong>${esc(patientLabel(p))}</strong>
-                  <div class="subtitle">${esc(p.status)}${p.notes ? ` • ${esc(p.notes)}` : ''}</div>
+                  <strong>${esc(p.lastName.toUpperCase())} ${esc(p.firstName)}</strong>
+                  <div class="subtitle">${r ? `Ch. ${esc(r.number)} • Étage ${r.floor}` : 'Sans chambre'}${p.notes ? ` • ${esc(p.notes)}` : ''}</div>
                 </div>
                 <div class="row">
+                  <span class="pill ${statusCls}">${esc(p.status)}</span>
                   <button class="small" onclick="openTaskModal('', '${p.id}')">+ Tâche</button>
                   <button class="small ghost" onclick="openPatientModal('${p.id}')">Éditer</button>
                 </div>
               </div>
-              <div class="item-meta">
+              <div style="margin-top:8px;">
                 ${assigned.length
-                  ? assigned.map(i => `<span class="pill warn" style="margin:3px 4px 0 0;">${esc(i.model)} <a href="javascript:void(0)" onclick="openReturnModal('${i.id}')" style="color:inherit; margin-left:4px;">↩</a></span>`).join('')
+                  ? assigned.map(i => `<span class="pill warn" style="margin:2px 4px 2px 0;">${esc(i.model)}${i.size ? ` (${esc(i.size)})` : ''} <button style="border:none;background:transparent;padding:0 0 0 4px;color:inherit;font-size:13px;" title="Retour au stock" onclick="openReturnModal('${i.id}')">↩</button></span>`).join('')
                   : '<span class="subtitle">Aucun matériel attribué</span>'}
               </div>
             </div>
           `;
-        }).join('')}
+        }).join('') : `<div class="card empty">Aucun patient trouvé.</div>`}
       `;
+
+      document.getElementById('patSearchInput').oninput = e => { patSearch = e.target.value; renderPatients(app); };
+      document.getElementById('patStatusFilter').onchange = e => { patStatus = e.target.value; renderPatients(app); };
       document.getElementById('btnAddPatient').onclick = () => openPatientModal(null);
     }
 
+    /* ==================== TACHES ==================== */
     function renderTaches(app) {
+      const filtered = state.tasks.filter(t => taskFilter === 'all' ? true : taskFilter === 'done' ? t.done : !t.done);
       app.innerHTML = `
-        <div class="card row-between">
-          <strong>Tâches & rappels</strong>
-          <button class="primary small" onclick="openTaskModal('', '')">+ Nouvelle tâche</button>
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>Tâches & rappels</strong>
+            <button class="primary small" onclick="openTaskModal('', '')">+ Nouvelle tâche</button>
+          </div>
+          <div class="row">
+            <button class="small ${taskFilter === 'todo' ? 'primary' : 'ghost'}" onclick="setTaskFilter('todo')">À faire (${state.tasks.filter(t => !t.done).length})</button>
+            <button class="small ${taskFilter === 'done' ? 'primary' : 'ghost'}" onclick="setTaskFilter('done')">Faites (${state.tasks.filter(t => t.done).length})</button>
+            <button class="small ${taskFilter === 'all' ? 'primary' : 'ghost'}" onclick="setTaskFilter('all')">Toutes (${state.tasks.length})</button>
+          </div>
         </div>
-        ${state.tasks.length ? state.tasks.map(t => {
-          const p = state.patients.find(x => x.id === t.patientId);
+        ${filtered.length ? filtered.map(t => {
+          const p = getPatient(t.patientId);
           const it = state.items.find(x => x.id === t.itemId);
           return `
             <div class="card row-between">
-              <label class="row" style="margin:0; cursor:pointer; flex:1;">
-                <input type="checkbox" style="width:auto;" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" />
+              <label class="row" style="margin:0; cursor:pointer; flex:1; align-items:flex-start;">
+                <input type="checkbox" style="width:auto; margin-top:3px;" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" />
                 <div>
-                  <div style="${t.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:600;'}">${esc(t.text)}</div>
-                  <div class="subtitle">${p ? esc(patientLabel(p)) : 'Sans patient'}${it ? ` • ${esc(it.model)}` : ''}</div>
+                  <div class="${t.done ? 'task-done' : ''}" style="font-weight:600; font-size:14px;">${esc(t.text)}</div>
+                  <div class="subtitle">${p ? esc(patientDisplay(p)) : 'Sans patient'}${it ? ` • ${esc(it.model)}` : ''}</div>
                 </div>
               </label>
               <button class="small danger" onclick="deleteTask('${t.id}')">Suppr</button>
             </div>
           `;
-        }).join('') : `<div class="card empty">Aucune tâche en cours.</div>`}
+        }).join('') : `<div class="card empty">Aucune tâche dans cette vue.</div>`}
       `;
     }
 
+    /* ==================== STATS ==================== */
     function renderStats(app) {
       const groups = groupItems();
-      const years = Object.keys(state.tensionLog).sort().reverse();
-      const activeYear = years[0] || String(new Date().getFullYear());
-      const logYear = state.tensionLog[activeYear] || {};
+      const total = state.items.length;
+      const dispo = state.items.filter(i => i.status === 'dispo').length;
+      const occ = state.items.filter(i => i.status === 'attribue').length;
+      const hs = state.items.filter(i => i.status === 'hs').length;
+      const homeCount = state.patients.filter(p => p.status === 'Retour domicile').length;
+
+      const availableYears = Array.from(new Set([String(new Date().getFullYear()), ...Object.keys(state.tensionLog)])).sort().reverse();
+      if (!availableYears.includes(statsYear)) statsYear = availableYears[0];
+      const logYear = state.tensionLog[statsYear] || {};
       const tensionRows = Object.entries(logYear)
-        .map(([key, val]) => {
+        .map(([key, v]) => {
           const [cat, model] = key.split('||');
-          return { key, cat, model, count: val.count || 0 };
+          return { key, cat, model, count: v.count || 0, lastDay: v.lastDay || '' };
         })
         .sort((a, b) => b.count - a.count);
 
+      const hsByModel = groups.filter(g => g.hs > 0).sort((a, b) => b.hs - a.hs);
+
       app.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-val">${total}</div><div class="kpi-lbl">Total matériel</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:var(--ok);">${dispo}</div><div class="kpi-lbl">Disponibles</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:var(--warn);">${occ}</div><div class="kpi-lbl">Occupés</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:var(--danger);">${hs}</div><div class="kpi-lbl">HS / Panne</div></div>
+        </div>
+
         <div class="card">
-          <strong>Occupation instantanée</strong>
+          <div class="row-between">
+            <strong>Occupation à l'instant T</strong>
+            <span class="pill info">${homeCount} patient${homeCount > 1 ? 's' : ''} à domicile</span>
+          </div>
           ${groups.map(g => {
             const pct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
             const cls = pct >= 90 || g.available === 0 ? 'danger' : pct >= 75 ? 'warn' : '';
@@ -463,64 +617,105 @@
               <div style="margin-top:10px;">
                 <div class="row-between">
                   <span style="font-size:14px; font-weight:600;">${esc(g.model)}</span>
-                  <span class="subtitle">${g.assigned}/${g.total} (${pct}%) • HS: ${g.hs}</span>
+                  <span class="subtitle">${g.assigned}/${g.total} (${pct}%) • Dispo ${g.available}${g.hs ? ` • HS ${g.hs}` : ''}</span>
                 </div>
                 <div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div>
               </div>
             `;
           }).join('')}
         </div>
+
         <div class="card">
-          <div class="row-between">
+          <div class="row-between" style="margin-bottom:6px;">
             <div>
-              <strong>Bilan annuel des tensions (${esc(activeYear)})</strong>
-              <div class="subtitle">Nombre de jours avec ≥ 75% occupé ou 0 dispo</div>
+              <strong>Bilan annuel des tensions (aide aux achats)</strong>
+              <div class="subtitle">Jours où une référence a atteint ≥ 75% occupé ou 0 dispo</div>
             </div>
-            <button class="small danger" onclick="resetTensionYear('${activeYear}')">RAZ ${esc(activeYear)}</button>
+            <div class="row">
+              <select id="statsYearSelect" style="width:auto;">
+                ${availableYears.map(y => `<option value="${y}" ${statsYear === y ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+              <button class="small danger" onclick="resetTensionYear('${statsYear}')">RAZ ${statsYear}</button>
+            </div>
           </div>
           ${tensionRows.length ? tensionRows.map(r => {
             const badge = r.count >= 5 ? '<span class="pill danger">Priorité achat</span>' : r.count >= 2 ? '<span class="pill warn">À surveiller</span>' : '<span class="pill neutral">Ponctuel</span>';
             return `
-              <div class="row-between" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--surface-2);">
-                <div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}</div></div>
+              <div class="row-between" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--surface-2);">
+                <div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}${r.lastDay ? ` • dernier pic : ${r.lastDay}` : ''}</div></div>
                 <div class="row"><span class="pill neutral">${r.count} j</span>${badge}</div>
               </div>
             `;
-          }).join('') : `<div class="empty">Aucune tension enregistrée sur ${esc(activeYear)}.</div>`}
+          }).join('') : `<div class="empty">Aucune tension enregistrée sur ${statsYear}.</div>`}
+        </div>
+
+        <div class="card">
+          <strong>Matériel le plus souvent HS</strong>
+          ${hsByModel.length ? hsByModel.map(g => `
+            <div class="row-between" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--surface-2);">
+              <div><strong>${esc(g.model)}</strong><div class="subtitle">${esc(g.category)}</div></div>
+              <span class="pill danger">${g.hs} HS</span>
+            </div>
+          `).join('') : '<div class="subtitle" style="margin-top:6px;">Aucun matériel HS actuellement.</div>'}
         </div>
       `;
+
+      document.getElementById('statsYearSelect').onchange = e => { statsYear = e.target.value; renderStats(app); };
     }
 
+    /* ==================== REGLAGES ==================== */
     function renderReglages(app) {
       app.innerHTML = `
         <div class="card">
-          <strong>Sauvegarde JSON</strong>
-          <div class="subtitle" style="margin-bottom:10px;">Exportez vos données ou restaurez un fichier JSON.</div>
+          <strong>Sauvegarde des données (JSON)</strong>
+          <div class="subtitle" style="margin-bottom:10px;">Exportez une copie avant une mise à jour ou pour la transférer sur un autre téléphone.</div>
           <div class="row">
             <button class="primary" id="btnExport">Exporter JSON</button>
             <button id="btnImport">Importer JSON</button>
             <input type="file" id="importFile" accept="application/json" style="display:none;" />
+            <button class="danger" id="btnResetDemo">Réinitialiser démo</button>
           </div>
         </div>
+
         <div class="card">
-          <strong>Étages & réserves</strong>
-          <div class="grid-2" style="margin-top:8px;">
-            <div class="field">
-              <label>Nombre d'étages</label>
-              <input type="number" id="floorsInput" min="1" max="20" value="${state.floors}" />
-            </div>
-            <div class="field">
-              <label>Réserves (séparées par virgule)</label>
-              <input type="text" id="reservesInput" value="${esc(state.reserves.join(', '))}" />
-            </div>
+          <strong>Catégories de matériel</strong>
+          <div class="row" style="margin-top:8px;">
+            <input id="newCatInput" placeholder="Nouvelle catégorie..." style="flex:1;" />
+            <button class="primary small" id="btnAddCat">Ajouter</button>
           </div>
-          <div class="field">
-            <label>Catégories (séparées par virgule)</label>
-            <input type="text" id="catsInput" value="${esc(state.categories.join(', '))}" />
+          <div class="chip-list">
+            ${state.categories.map((c, idx) => `<span class="chip">${esc(c)} <button onclick="removeCat(${idx})">×</button></span>`).join('')}
           </div>
-          <button class="primary small" id="btnSaveSettings">Enregistrer les réglages</button>
+        </div>
+
+        <div class="card">
+          <strong>Salles de stockage / réserves</strong>
+          <div class="row" style="margin-top:8px;">
+            <input id="newResInput" placeholder="Nouvelle réserve..." style="flex:1;" />
+            <button class="primary small" id="btnAddRes">Ajouter</button>
+          </div>
+          <div class="chip-list">
+            ${state.reserves.map((r, idx) => `<span class="chip">${esc(r)} <button onclick="removeRes(${idx})">×</button></span>`).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Étages & chambres (${state.rooms.length} chambres sur ${state.floors} étages)</strong>
+          <div class="subtitle" style="margin-bottom:8px;">Générateur rapide pour recréer la numérotation par étage.</div>
+          <div class="grid-3">
+            <div class="field"><label>Nb étages</label><input type="number" id="genFloors" min="1" max="20" value="${state.floors}" /></div>
+            <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="50" value="14" /></div>
+            <div class="field"><label>Départ étage (ex. 100)</label><input type="number" id="genStep" value="100" /></div>
+          </div>
+          <button class="primary small" id="btnGenRooms">Générer les chambres</button>
+          <div class="row" style="margin-top:10px;">
+            <input id="singleRoomNum" placeholder="Numéro (ex. 215)" style="width:150px;" />
+            <input id="singleRoomFloor" type="number" placeholder="Étage" style="width:90px;" value="1" />
+            <button class="small" id="btnAddRoom">+ Ajouter 1 chambre</button>
+          </div>
         </div>
       `;
+
       document.getElementById('btnExport').onclick = () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -537,47 +732,94 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
-            state = { ...structuredClone(DEFAULT_DATA), ...parsed };
-            saveState();
-            render();
-            toast('Import JSON réussi');
-          } catch {
-            toast('Fichier JSON invalide');
-          }
+            state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {} };
+            saveState(); render(); toast('Import JSON réussi');
+          } catch { toast('Fichier JSON invalide'); }
         };
         reader.readAsText(file);
       };
-      document.getElementById('btnSaveSettings').onclick = () => {
-        state.floors = Math.max(1, parseInt(document.getElementById('floorsInput').value, 10) || 6);
-        state.reserves = document.getElementById('reservesInput').value.split(',').map(s => s.trim()).filter(Boolean);
-        state.categories = document.getElementById('catsInput').value.split(',').map(s => s.trim()).filter(Boolean);
-        saveState();
-        toast('Réglages enregistrés');
+      document.getElementById('btnResetDemo').onclick = () => {
+        if (!confirm('Remettre les données de démonstration ? Pensez à exporter en JSON avant.')) return;
+        state = structuredClone(DEFAULT_DATA);
+        saveState(); render(); toast('Données de démo restaurées');
+      };
+      document.getElementById('btnAddCat').onclick = () => {
+        const v = document.getElementById('newCatInput').value.trim();
+        if (!v || state.categories.includes(v)) return;
+        state.categories.push(v); saveState(); render(); toast('Catégorie ajoutée');
+      };
+      document.getElementById('btnAddRes').onclick = () => {
+        const v = document.getElementById('newResInput').value.trim();
+        if (!v || state.reserves.includes(v)) return;
+        state.reserves.push(v); saveState(); render(); toast('Réserve ajoutée');
+      };
+      document.getElementById('btnGenRooms').onclick = () => {
+        const floors = Math.max(1, parseInt(document.getElementById('genFloors').value, 10) || 1);
+        const perFloor = Math.max(1, parseInt(document.getElementById('genPerFloor').value, 10) || 1);
+        const step = Math.max(10, parseInt(document.getElementById('genStep').value, 10) || 100);
+        if (!confirm(`Remplacer la liste des chambres par ${floors * perFloor} chambres ?`)) return;
+        state.floors = floors;
+        state.rooms = [];
+        for (let f = 1; f <= floors; f++) {
+          for (let c = 1; c <= perFloor; c++) {
+            const num = String(f * step + c);
+            state.rooms.push({ id: 'r_' + num, number: num, floor: f });
+          }
+        }
+        saveState(); render(); toast(`${state.rooms.length} chambres générées`);
+      };
+      document.getElementById('btnAddRoom').onclick = () => {
+        const num = document.getElementById('singleRoomNum').value.trim();
+        const floor = parseInt(document.getElementById('singleRoomFloor').value, 10) || 1;
+        if (!num) return;
+        if (state.rooms.some(r => r.number === num)) return toast('Chambre déjà existante');
+        state.rooms.push({ id: 'r_' + num, number: num, floor });
+        state.rooms.sort((a, b) => a.number.localeCompare(b.number, 'fr', { numeric: true }));
+        saveState(); render(); toast('Chambre ajoutée');
       };
     }
 
+    /* ==================== MODALES & ACTIONS ==================== */
     function openModal(html) {
-      const m = document.getElementById('modalContent');
-      m.innerHTML = html;
+      document.getElementById('modalContent').innerHTML = html;
       document.getElementById('modalBackdrop').classList.add('open');
     }
     function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
     document.getElementById('modalBackdrop').onclick = e => { if (e.target.id === 'modalBackdrop') closeModal(); };
 
+    window.removeCat = idx => { state.categories.splice(idx, 1); saveState(); render(); };
+    window.removeRes = idx => { state.reserves.splice(idx, 1); saveState(); render(); };
+    window.setTaskFilter = f => { taskFilter = f; render(); };
+
+    window.duplicateItem = id => {
+      const src = state.items.find(x => x.id === id);
+      if (!src) return;
+      state.items.push({ ...src, id: 'm_' + Date.now() + Math.floor(Math.random()*99), status: 'dispo', patientId: null, serial: '' });
+      saveState(); render(); toast('Exemplaire dupliqué en dispo');
+    };
+
+    window.markItemDispo = id => {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      it.status = 'dispo'; it.patientId = null;
+      saveState(); render(); toast('Remis disponible');
+    };
+
     window.openItemModal = id => {
       const it = state.items.find(x => x.id === id) || { model: '', category: state.categories[0] || '', reserve: state.reserves[0] || '', size: '', ref: '', serial: '', notes: '', status: 'dispo', patientId: null };
       openModal(`
         <h3>${id ? 'Modifier le matériel' : 'Nouveau matériel'}</h3>
-        <div class="field"><label>Modèle</label><input id="fModel" value="${esc(it.model)}" /></div>
+        <div class="field"><label>Modèle / Nom</label><input id="fModel" value="${esc(it.model)}" placeholder="Ex. Coussin Roho" /></div>
         <div class="grid-2">
           <div class="field"><label>Catégorie</label><select id="fCat">${state.categories.map(c => `<option ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
           <div class="field"><label>Réserve</label><select id="fRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
         </div>
-        <div class="grid-2">
-          <div class="field"><label>Taille (optionnel)</label><input id="fSize" value="${esc(it.size || '')}" /></div>
-          <div class="field"><label>Référence / N° série</label><input id="fRef" value="${esc(it.ref || '')}" /></div>
+        <div class="grid-3">
+          <div class="field"><label>Taille (opt.)</label><input id="fSize" value="${esc(it.size || '')}" /></div>
+          <div class="field"><label>Référence (opt.)</label><input id="fRef" value="${esc(it.ref || '')}" /></div>
+          <div class="field"><label>N° série (opt.)</label><input id="fSerial" value="${esc(it.serial || '')}" /></div>
         </div>
-        <div class="field"><label>Notes</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div>
+        <div class="field"><label>Notes libres</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div>
         <div class="row-between">
           ${id ? `<button class="danger" onclick="deleteItem('${id}')">Supprimer</button>` : '<span></span>'}
           <div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveItemBtn">Enregistrer</button></div>
@@ -593,7 +835,7 @@
           reserve: document.getElementById('fRes').value,
           size: document.getElementById('fSize').value.trim(),
           ref: document.getElementById('fRef').value.trim(),
-          serial: it.serial || '',
+          serial: document.getElementById('fSerial').value.trim(),
           notes: document.getElementById('fNotes').value.trim(),
           status: it.status || 'dispo',
           patientId: it.patientId || null
@@ -604,21 +846,39 @@
       };
     };
 
-    window.deleteItem = id => {
-      state.items = state.items.filter(x => x.id !== id);
-      saveState(); closeModal(); render(); toast('Matériel supprimé');
-    };
+    window.deleteItem = id => { state.items = state.items.filter(x => x.id !== id); saveState(); closeModal(); render(); toast('Matériel supprimé'); };
 
     window.openAssignModal = itemId => {
       const it = state.items.find(x => x.id === itemId);
       openModal(`
         <h3>Attribuer : ${esc(it.model)}</h3>
-        <div class="field"><label>Patient</label><select id="assignPatient">${state.patients.map(p => `<option value="${p.id}">${esc(patientLabel(p))}</option>`).join('')}</select></div>
-        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmAssign">Valider</button></div>
+        <div class="field autocomplete-box">
+          <label>Rechercher un patient (nom ou chambre)</label>
+          <input id="assignSearch" placeholder="Taper un nom ou n° chambre..." autocomplete="off" />
+          <div class="autocomplete-list" id="assignList" style="display:none;"></div>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="primary" id="confirmAssign">Attribuer</button>
+        </div>
       `);
+      let selId = '';
+      const input = document.getElementById('assignSearch');
+      const list = document.getElementById('assignList');
+      const show = () => {
+        const q = input.value.trim().toLowerCase();
+        const matches = state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 12);
+        if (!matches.length) { list.style.display = 'none'; return; }
+        list.innerHTML = matches.map(p => `<div class="autocomplete-item" data-id="${p.id}">${esc(patientDisplay(p))}</div>`).join('');
+        list.style.display = 'block';
+        list.querySelectorAll('.autocomplete-item').forEach(el => {
+          el.onclick = () => { selId = el.dataset.id; input.value = el.textContent; list.style.display = 'none'; };
+        });
+      };
+      input.onfocus = show; input.oninput = () => { selId = ''; show(); };
       document.getElementById('confirmAssign').onclick = () => {
-        it.status = 'attribue';
-        it.patientId = document.getElementById('assignPatient').value;
+        if (!selId) return toast('Sélectionnez un patient');
+        it.status = 'attribue'; it.patientId = selId;
         saveState(); closeModal(); render(); toast('Matériel attribué');
       };
     };
@@ -629,36 +889,35 @@
         <h3>Retour au stock : ${esc(it.model)}</h3>
         <div class="field"><label>État au retour</label><select id="retState"><option value="dispo">Disponible</option><option value="hs">HS / À réparer</option></select></div>
         <div class="field"><label>Réserve de retour</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
-        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Confirmer</button></div>
+        <div class="field"><label>Notes (optionnel)</label><input id="retNotes" value="${esc(it.notes || '')}" placeholder="Ex. frein abîmé..." /></div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Valider le retour</button></div>
       `);
       document.getElementById('confirmRet').onclick = () => {
         it.status = document.getElementById('retState').value;
         it.reserve = document.getElementById('retRes').value;
+        it.notes = document.getElementById('retNotes').value.trim();
         it.patientId = null;
         saveState(); closeModal(); render(); toast('Retour enregistré');
       };
     };
 
-    window.setItemDispo = itemId => {
-      const it = state.items.find(x => x.id === itemId);
-      it.status = 'dispo'; it.patientId = null;
-      saveState(); render(); toast('Remis disponible');
-    };
-
     window.openPatientModal = id => {
-      const p = state.patients.find(x => x.id === id) || { firstName: '', lastName: '', roomId: state.rooms[0]?.id || '', status: 'EHPAD', notes: '' };
+      const p = state.patients.find(x => x.id === id) || { lastName: '', firstName: '', roomId: state.rooms[0]?.id || '', status: 'EHPAD', notes: '' };
       openModal(`
-        <h3>${id ? 'Modifier patient' : 'Nouveau patient'}</h3>
+        <h3>${id ? 'Modifier le patient' : 'Nouveau patient'}</h3>
         <div class="grid-2">
           <div class="field"><label>Nom</label><input id="pLast" value="${esc(p.lastName)}" /></div>
           <div class="field"><label>Prénom</label><input id="pFirst" value="${esc(p.firstName)}" /></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label>Chambre</label><select id="pRoom">${state.rooms.map(r => `<option value="${r.id}" ${p.roomId === r.id ? 'selected' : ''}>Ch. ${r.number} (Ét. ${r.floor})</option>`).join('')}</select></div>
+          <div class="field"><label>Chambre (repère visuel)</label><select id="pRoom">${state.rooms.map(r => `<option value="${r.id}" ${p.roomId === r.id ? 'selected' : ''}>Ch. ${esc(r.number)} (Ét. ${r.floor})</option>`).join('')}</select></div>
           <div class="field"><label>Statut</label><select id="pStatus"><option ${p.status === 'EHPAD' ? 'selected' : ''}>EHPAD</option><option ${p.status === 'Retour domicile' ? 'selected' : ''}>Retour domicile</option><option ${p.status === 'Sorti' ? 'selected' : ''}>Sorti</option></select></div>
         </div>
         <div class="field"><label>Notes</label><input id="pNotes" value="${esc(p.notes || '')}" /></div>
-        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveP">Enregistrer</button></div>
+        <div class="row-between">
+          ${id ? `<button class="danger" onclick="deletePatient('${id}')">Supprimer</button>` : '<span></span>'}
+          <div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveP">Enregistrer</button></div>
+        </div>
       `);
       document.getElementById('saveP').onclick = () => {
         const lastName = document.getElementById('pLast').value.trim();
@@ -671,61 +930,63 @@
       };
     };
 
+    window.deletePatient = id => {
+      state.items.forEach(i => { if (i.patientId === id) { i.patientId = null; i.status = 'dispo'; } });
+      state.patients = state.patients.filter(x => x.id !== id);
+      saveState(); closeModal(); render(); toast('Patient supprimé');
+    };
+
     window.openTaskModal = (itemId = '', patientId = '') => {
       let selectedPatientId = patientId || '';
-      const initP = state.patients.find(x => x.id === selectedPatientId);
+      const initP = getPatient(selectedPatientId);
+      const initItem = state.items.find(x => x.id === itemId);
       openModal(`
         <h3>Nouvelle tâche / rappel</h3>
-        <div class="field"><label>À faire</label><input id="tText" placeholder="Ex. Régler repose-pieds..." /></div>
+        <div class="field"><label>À faire</label><input id="tText" value="${initItem ? esc(`À vérifier : ${initItem.model}`) : ''}" placeholder="Ex. Régler le fauteuil..." /></div>
         <div class="field autocomplete-box">
           <label>Patient (recherche par nom ou chambre)</label>
-          <div class="row">
-            <input id="tPatientSearch" value="${initP ? esc(patientLabel(initP)) : ''}" placeholder="Taper un nom ou n° chambre..." autocomplete="off" />
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="tPatientSearch" value="${initP ? esc(patientDisplay(initP)) : ''}" placeholder="Taper un nom ou n° chambre..." autocomplete="off" />
             <button type="button" class="small ghost" id="tClearPatient">×</button>
           </div>
           <div class="autocomplete-list" id="tPatientList" style="display:none;"></div>
         </div>
-        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveTask">Ajouter</button></div>
+        <div class="row" style="justify-content:flex-end;">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="primary" id="saveTask">Ajouter</button>
+        </div>
       `);
       const input = document.getElementById('tPatientSearch');
       const list = document.getElementById('tPatientList');
-      const showMatches = () => {
+      const show = () => {
         const q = input.value.trim().toLowerCase();
-        const matches = state.patients.filter(p => patientLabel(p).toLowerCase().includes(q)).slice(0, 12);
+        const matches = state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 12);
         if (!matches.length) { list.style.display = 'none'; return; }
-        list.innerHTML = matches.map(p => `<div class="autocomplete-item" data-id="${p.id}">${esc(patientLabel(p))}</div>`).join('');
+        list.innerHTML = matches.map(p => `<div class="autocomplete-item" data-id="${p.id}">${esc(patientDisplay(p))}</div>`).join('');
         list.style.display = 'block';
         list.querySelectorAll('.autocomplete-item').forEach(el => {
-          el.onclick = () => {
-            selectedPatientId = el.dataset.id;
-            input.value = el.textContent;
-            list.style.display = 'none';
-          };
+          el.onclick = () => { selectedPatientId = el.dataset.id; input.value = el.textContent; list.style.display = 'none'; };
         });
       };
-      input.onfocus = showMatches;
-      input.oninput = () => { selectedPatientId = ''; showMatches(); };
+      input.onfocus = show;
+      input.oninput = () => { selectedPatientId = ''; show(); };
       document.getElementById('tClearPatient').onclick = () => { selectedPatientId = ''; input.value = ''; list.style.display = 'none'; };
       document.getElementById('saveTask').onclick = () => {
         const text = document.getElementById('tText').value.trim();
         if (!text) return toast('Texte requis');
         state.tasks.unshift({ id: 't_' + Date.now(), text, patientId: selectedPatientId || null, itemId: itemId || null, done: false });
-        saveState(); closeModal(); if (currentTab === 'taches') render(); toast('Tâche ajoutée');
+        saveState(); closeModal(); render(); toast('Tâche ajoutée');
       };
     };
 
     window.toggleTask = id => { const t = state.tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveState(); render(); } };
     window.deleteTask = id => { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); render(); };
-    window.resetTensionYear = year => { delete state.tensionLog[year]; saveState(); render(); toast('Bilan réinitialisé'); };
-
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
+    window.resetTensionYear = year => { delete state.tensionLog[year]; saveState(); render(); toast(`Bilan ${year} réinitialisé`); };
 
     document.querySelectorAll('nav.bottom button').forEach(b => {
       b.onclick = () => { currentTab = b.dataset.tab; render(); };
     });
-    document.getElementById('btnQuickTaskHeader').onclick = () => openTaskModal('', '');
+    document.getElementById('btnHeaderTask').onclick = () => openTaskModal('', '');
 
     render();
   </script>

@@ -42,11 +42,13 @@
       padding-bottom: calc(80px + env(safe-area-inset-bottom));
       line-height: 1.4;
     }
-    header {
+    .sticky-top {
       position: sticky; top: 0; z-index: 25;
-      background: rgba(255,255,255,0.95);
+      background: rgba(255,255,255,0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
+    }
+    header {
       padding: 10px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
@@ -61,7 +63,7 @@
     .ver-tag { font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 7px; border-radius: 999px; }
     .subtitle { font-size: 12px; color: var(--muted); }
     .banner {
-      max-width: 960px; margin: 10px auto 0; padding: 0 14px;
+      max-width: 960px; margin: 0 auto; padding: 0 14px 10px;
     }
     .banner-inner {
       background: var(--info-soft); border: 1px solid #bfdbfe; color: #1e3a8a;
@@ -70,6 +72,7 @@
       font-size: 13px;
     }
     .banner-inner.ok { background: var(--ok-soft); border-color: #bbf7d0; color: #14532d; }
+    .banner-inner.warn { background: var(--warn-soft); border-color: #fde68a; color: #78350f; }
     main { max-width: 960px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -143,6 +146,11 @@
       background: var(--surface-2);
     }
     .step-box.done { background: var(--ok-soft); border-color: #bbf7d0; }
+    .confirm-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: var(--ok-soft); border: 1px solid #bbf7d0; color: #14532d; font-size: 13px;
+    }
+    .confirm-box.err { background: var(--danger-soft); border-color: #fecaca; color: #7f1d1d; }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: var(--surface); border-top: 1px solid var(--border);
@@ -174,19 +182,20 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-icon">ES</div>
-      <div>
-        <h1>ErgoStock <span class="ver-tag">v2.1</span></h1>
-        <div class="subtitle" id="headerSub">Gestion matériel</div>
+  <div class="sticky-top">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">ES</div>
+        <div>
+          <h1>ErgoStock <span class="ver-tag">v2.1</span></h1>
+          <div class="subtitle" id="headerSub">Gestion matériel</div>
+        </div>
       </div>
-    </div>
-    <button class="small ghost" id="btnHeaderTask">+ Tâche</button>
-  </header>
-
-  <div id="updateBanner" class="banner" style="display:none;"></div>
-  <div id="postUpdateBanner" class="banner" style="display:none;"></div>
+      <button class="small ghost" id="btnHeaderTask">+ Tâche</button>
+    </header>
+    <div id="updateBanner" class="banner" style="display:none;"></div>
+    <div id="postUpdateBanner" class="banner" style="display:none;"></div>
+  </div>
 
   <main id="app"></main>
 
@@ -249,8 +258,8 @@
     let taskFilter = 'todo';
     let statsYear = String(new Date().getFullYear());
     let pendingExcelImport = null;
+    let lastImportMessage = null;
 
-    /* PWA Install & Update state */
     let deferredInstallPrompt = null;
     let swRegistration = null;
     let waitingWorker = null;
@@ -284,8 +293,8 @@
       } else if (isIOS()) {
         openModal(`
           <h3>Installer sur iPhone / iPad</h3>
-          <div class="step-box"><strong>1.</strong> Appuie sur le bouton <strong>Partager</strong> (carré avec une flèche vers le haut) en bas de Safari.</div>
-          <div class="step-box"><strong>2.</strong> Fais défiler et appuie sur <strong>Sur l'écran d'accueil</strong>.</div>
+          <div class="step-box"><strong>1.</strong> Appuie sur le bouton <strong>Partager</strong> en bas de Safari.</div>
+          <div class="step-box"><strong>2.</strong> Appuie sur <strong>Sur l'écran d'accueil</strong>.</div>
           <div class="step-box"><strong>3.</strong> Appuie sur <strong>Ajouter</strong> en haut à droite.</div>
           <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Compris</button></div>
         `);
@@ -294,8 +303,7 @@
       } else {
         openModal(`
           <h3>Installer ErgoStock</h3>
-          <div class="step-box">Sur <strong>Chrome (Android)</strong> : appuie sur le menu <strong>⋮</strong> en haut à droite, puis <strong>Installer l'application</strong> (ou <strong>Ajouter à l'écran d'accueil</strong>).</div>
-          <div class="subtitle">Si l'option n'apparaît pas, vérifie que tu n'es pas en navigation privée.</div>
+          <div class="step-box">Sur <strong>Chrome (Android)</strong> : menu <strong>⋮</strong> → <strong>Installer l'application</strong>.</div>
           <div class="row" style="justify-content:flex-end; margin-top:10px;"><button class="primary" onclick="closeModal()">Fermer</button></div>
         `);
       }
@@ -306,7 +314,7 @@
       el.style.display = 'block';
       el.innerHTML = `
         <div class="banner-inner">
-          <span><strong>Nouvelle version disponible !</strong> Sauvegarde tes données et mets à jour en 2 clics.</span>
+          <span><strong>Nouvelle version disponible !</strong> Sauvegarde et mets à jour en 2 clics.</span>
           <button class="primary small" onclick="openUpdateAssistant()">Mettre à jour</button>
         </div>
       `;
@@ -319,9 +327,9 @@
       el.style.display = 'block';
       el.innerHTML = `
         <div class="banner-inner ok">
-          <span><strong>Mise à jour v${APP_VERSION} terminée !</strong> Tes données sont toujours là ?</span>
+          <span><strong>Mise à jour v${APP_VERSION} terminée !</strong> Vérifie tes données ou réimporte ta sauvegarde JSON.</span>
           <div class="row">
-            <button class="small" onclick="currentTab='reglages'; render();">Restaurer JSON</button>
+            <button class="small primary" onclick="currentTab='reglages'; render();">Importer JSON</button>
             <button class="small ghost" onclick="document.getElementById('postUpdateBanner').style.display='none'">OK</button>
           </div>
         </div>
@@ -776,13 +784,17 @@
       document.getElementById('statsYearSelect').onchange = e => { statsYear = e.target.value; renderStats(app); };
     }
 
-    /* ==================== REGLAGES ==================== */
+    /* ==================== REGLAGES (REORGANISE) ==================== */
     function renderReglages(app) {
+      const feedbackHtml = lastImportMessage
+        ? `<div class="confirm-box ${lastImportMessage.ok ? '' : 'err'}"><strong>${lastImportMessage.ok ? '✅' : '⚠️'} ${esc(lastImportMessage.title)}</strong><div style="margin-top:2px;">${esc(lastImportMessage.detail)}</div></div>`
+        : '';
+
       app.innerHTML = `
         <div class="card">
           <div class="row-between">
             <div>
-              <strong>Application ErgoStock v${APP_VERSION}</strong>
+              <strong>1. Application & mises à jour (v${APP_VERSION})</strong>
               <div class="subtitle">${isStandalone() ? 'Installée sur cet appareil' : 'Non installée sur l\'écran d\'accueil'}</div>
             </div>
             <div class="row">
@@ -793,64 +805,24 @@
         </div>
 
         <div class="card">
-          <strong>Signaler un bug / proposer une idée</strong>
-          <div class="subtitle" style="margin-bottom:8px;">Copie un message prêt à coller dans WhatsApp ou SMS (sans nom de patient).</div>
-          <div class="grid-2">
-            <div class="field">
-              <label>Type</label>
-              <select id="fbType"><option value="Bug">Bug</option><option value="Amélioration">Amélioration</option></select>
-            </div>
-            <div class="field">
-              <label>Écran concerné</label>
-              <select id="fbScreen"><option>Matériel</option><option>Patients</option><option>Tâches</option><option>Stats</option><option>Réglages / Import Excel</option><option>Autre</option></select>
-            </div>
-          </div>
-          <div class="field">
-            <textarea id="fbText" rows="2" placeholder="Décris le souci ou l'idée..."></textarea>
-          </div>
-          <button class="primary small" id="btnCopyFeedback">Copier pour WhatsApp</button>
-        </div>
-
-        <div class="card">
-          <strong>Import Excel / CSV (stock & patients)</strong>
-          <div class="subtitle" style="margin-bottom:10px;">Colonnes reconnues : <code>materiel</code>, <code>categorie</code>, <code>reserve</code>, <code>taille</code>, <code>ref</code>, <code>serie</code>, <code>etat</code>, <code>notes_materiel</code>, <code>nom</code>, <code>prenom</code>, <code>chambre</code>, <code>statut_patient</code>.</div>
+          <strong>2. Sauvegarde & import (JSON + Excel / CSV)</strong>
+          <div class="subtitle" style="margin-bottom:10px;">À faire avant/après une mise à jour ou pour importer un stock existant.</div>
           <div class="row">
+            <button class="primary" id="btnExport">Exporter JSON</button>
+            <button id="btnImportJson">Importer JSON</button>
             <button class="primary" id="btnPickExcel">Importer Excel / CSV</button>
-            <button id="btnDownloadTemplate">Télécharger modèle CSV</button>
+            <button class="ghost small" id="btnDownloadTemplate">Modèle CSV</button>
+            <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
             <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
           </div>
+          <div class="subtitle" style="margin-top:8px;">Colonnes Excel reconnues : <code>materiel</code>, <code>categorie</code>, <code>reserve</code>, <code>taille</code>, <code>ref</code>, <code>serie</code>, <code>etat</code>, <code>notes_materiel</code>, <code>nom</code>, <code>prenom</code>, <code>chambre</code>, <code>statut_patient</code>.</div>
+          <div id="importFeedbackBox">${feedbackHtml}</div>
           <div id="excelPreviewBox" style="margin-top:10px;"></div>
         </div>
 
         <div class="card">
-          <strong>Sauvegarde JSON</strong>
-          <div class="row" style="margin-top:8px;">
-            <button class="primary" id="btnExport">Exporter JSON</button>
-            <button id="btnImportJson">Importer JSON</button>
-            <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
-            <button class="danger" id="btnResetDemo">Réinitialiser démo</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <strong>Catégories & réserves</strong>
-          <div class="grid-2" style="margin-top:8px;">
-            <div>
-              <label>Nouvelle catégorie</label>
-              <div class="row"><input id="newCatInput" placeholder="Ex. Verticalisateur" style="flex:1;" /><button class="primary small" id="btnAddCat">+</button></div>
-              <div class="chip-list">${state.categories.map((c, i) => `<span class="chip">${esc(c)} <button onclick="removeCat(${i})">×</button></span>`).join('')}</div>
-            </div>
-            <div>
-              <label>Nouvelle réserve</label>
-              <div class="row"><input id="newResInput" placeholder="Ex. Réserve USLD" style="flex:1;" /><button class="primary small" id="btnAddRes">+</button></div>
-              <div class="chip-list">${state.reserves.map((r, i) => `<span class="chip">${esc(r)} <button onclick="removeRes(${i})">×</button></span>`).join('')}</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <strong>Chambres (${state.rooms.length} enregistrées sur ${state.floors} étages)</strong>
-          <div class="subtitle" style="margin-bottom:8px;">Générateur en masse et gestion des chambres doubles (A / B).</div>
+          <strong>3. Chambres & étages (${state.rooms.length} chambres • ${state.floors} étages)</strong>
+          <div class="subtitle" style="margin-bottom:8px;">Générateur en masse et chambres doubles (101 A / 101 B).</div>
           <div class="grid-3">
             <div class="field"><label>Nb étages</label><input type="number" id="genFloors" min="1" max="20" value="${state.floors}" /></div>
             <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="200" value="100" /></div>
@@ -866,6 +838,39 @@
             <input id="singleRoomFloor" type="number" value="6" style="width:80px;" />
             <button class="small" id="btnAddRoom">+ Ajouter</button>
           </div>
+        </div>
+
+        <div class="card">
+          <strong>4. Catégories & réserves</strong>
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label>Nouvelle catégorie</label>
+              <div class="row"><input id="newCatInput" placeholder="Ex. Verticalisateur" style="flex:1;" /><button class="primary small" id="btnAddCat">+</button></div>
+              <div class="chip-list">${state.categories.map((c, i) => `<span class="chip">${esc(c)} <button onclick="removeCat(${i})">×</button></span>`).join('')}</div>
+            </div>
+            <div>
+              <label>Nouvelle réserve</label>
+              <div class="row"><input id="newResInput" placeholder="Ex. Réserve USLD" style="flex:1;" /><button class="primary small" id="btnAddRes">+</button></div>
+              <div class="chip-list">${state.reserves.map((r, i) => `<span class="chip">${esc(r)} <button onclick="removeRes(${i})">×</button></span>`).join('')}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>5. Signaler un bug / proposer une idée</strong>
+          <div class="subtitle" style="margin-bottom:8px;">Copie un message prêt pour WhatsApp ou SMS (sans nom de patient).</div>
+          <div class="grid-2">
+            <div class="field"><label>Type</label><select id="fbType"><option value="Bug">Bug</option><option value="Amélioration">Amélioration</option></select></div>
+            <div class="field"><label>Écran concerné</label><select id="fbScreen"><option>Matériel</option><option>Patients</option><option>Tâches</option><option>Stats</option><option>Réglages / Import</option><option>Autre</option></select></div>
+          </div>
+          <div class="field"><textarea id="fbText" rows="2" placeholder="Décris le souci ou l'idée..."></textarea></div>
+          <button class="primary small" id="btnCopyFeedback">Copier pour WhatsApp</button>
+        </div>
+
+        <div class="card">
+          <strong>6. Zone sensible</strong>
+          <div class="subtitle" style="margin-bottom:8px;">À utiliser uniquement pour repartir de zéro avec les exemples.</div>
+          <button class="danger small" id="btnResetDemo">Réinitialiser la démo</button>
         </div>
       `;
 
@@ -904,7 +909,8 @@
           const rows = await parseSpreadsheetFile(file);
           prepareExcelImport(rows);
         } catch (err) {
-          toast('Lecture Excel impossible : ' + (err.message || 'format non supporté'));
+          lastImportMessage = { ok: false, title: 'Lecture Excel impossible', detail: err.message || 'Format non supporté.' };
+          renderReglages(app);
         }
       };
 
@@ -918,15 +924,30 @@
           try {
             const parsed = JSON.parse(reader.result);
             state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {} };
-            saveState(); render(); toast('Import JSON réussi');
-          } catch { toast('JSON invalide'); }
+            saveState();
+            lastImportMessage = {
+              ok: true,
+              title: 'Import JSON terminé',
+              detail: `${state.items.length} matériel(s), ${state.patients.length} patient(s), ${state.rooms.length} chambre(s) restaurés.`
+            };
+            render();
+            toast('Import JSON réussi !');
+          } catch {
+            lastImportMessage = { ok: false, title: 'Import JSON échoué', detail: 'Le fichier sélectionné n\'est pas un JSON ErgoStock valide.' };
+            renderReglages(app);
+            toast('JSON invalide');
+          }
         };
         reader.readAsText(file);
       };
+
       document.getElementById('btnResetDemo').onclick = () => {
         if (!confirm('Réinitialiser avec les données de démo ?')) return;
-        state = structuredClone(DEFAULT_DATA); saveState(); render(); toast('Démo restaurée');
+        state = structuredClone(DEFAULT_DATA);
+        lastImportMessage = { ok: true, title: 'Démo restaurée', detail: 'Les données d\'exemple ont été remises en place.' };
+        saveState(); render(); toast('Démo restaurée');
       };
+
       document.getElementById('btnAddCat').onclick = () => {
         const v = document.getElementById('newCatInput').value.trim();
         if (v && !state.categories.includes(v)) { state.categories.push(v); saveState(); render(); }
@@ -1076,7 +1097,13 @@
           addedItems++;
         }
       }
-      pendingExcelImport = null; saveState(); render();
+      pendingExcelImport = null;
+      lastImportMessage = {
+        ok: true,
+        title: 'Import Excel terminé',
+        detail: `${addedPatients} nouveau(x) patient(s) et ${addedItems} matériel(s) ajouté(s).`
+      };
+      saveState(); render();
       toast(`Importé : ${addedPatients} patient(s), ${addedItems} matériel(s)`);
     }
 

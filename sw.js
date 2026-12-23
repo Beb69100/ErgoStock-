@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ergostock-v1';
+const CACHE_NAME = 'ergostock-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

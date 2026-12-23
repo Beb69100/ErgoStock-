@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="ErgoStock" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>ErgoStock</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f3f6f5;
@@ -53,34 +54,24 @@
     .brand-icon {
       width: 34px; height: 34px; border-radius: 10px;
       background: var(--primary); color: var(--primary-ink);
-      display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: -0.5px;
+      display: grid; place-items: center; font-weight: 800; font-size: 14px;
     }
     h1 { margin: 0; font-size: 17px; }
-    h2 { margin: 0 0 8px; font-size: 16px; }
     h3 { margin: 0 0 12px; font-size: 17px; }
     .subtitle { font-size: 12px; color: var(--muted); }
     main { max-width: 960px; margin: 0 auto; padding: 14px; }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow);
-      margin-bottom: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px;
     }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    @media (max-width: 580px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 580px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
     @media (max-width: 580px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .kpi {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 12px; box-shadow: var(--shadow);
-    }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); }
     .kpi-val { font-size: 22px; font-weight: 800; line-height: 1.1; }
     .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-top: 2px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
@@ -89,25 +80,19 @@
       width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px;
       font-size: 15px; background: var(--surface); color: var(--text); font-family: inherit;
     }
-    input:focus, select:focus, textarea:focus {
-      outline: 2px solid rgba(15,118,110,0.22); border-color: var(--primary);
-    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15,118,110,0.22); border-color: var(--primary); }
     button {
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      cursor: pointer; font-family: inherit; transition: background 0.15s;
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
     }
-    button:active { transform: scale(0.98); }
     button.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
     button.primary:hover { background: var(--primary-hover); }
     button.ghost { background: var(--surface-2); border-color: transparent; color: var(--muted); }
     button.danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
     button.small { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
-    button.icon-btn { padding: 5px 8px; font-size: 12px; border-radius: 8px; }
     .pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
     }
     .pill.ok { background: var(--ok-soft); color: var(--ok); }
     .pill.warn { background: var(--warn-soft); color: var(--warn); }
@@ -124,45 +109,42 @@
     }
     .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip {
-      background: var(--surface-2); border: 1px solid var(--border);
-      padding: 4px 10px; border-radius: 999px; font-size: 12px;
-      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border); padding: 4px 10px;
+      border-radius: 999px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
     }
     .chip button { border: none; background: transparent; padding: 0; font-size: 14px; color: var(--muted); line-height: 1; }
     .autocomplete-box { position: relative; }
     .autocomplete-list {
       position: absolute; left: 0; right: 0; top: 100%; z-index: 45;
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      box-shadow: 0 10px 26px rgba(0,0,0,0.12); max-height: 210px; overflow-y: auto; margin-top: 4px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.12); max-height: 220px; overflow-y: auto; margin-top: 4px;
     }
-    .autocomplete-item {
-      padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--surface-2); font-size: 14px;
-    }
+    .autocomplete-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--surface-2); font-size: 14px; }
     .autocomplete-item:last-child { border-bottom: none; }
-    .autocomplete-item:hover { background: var(--primary-soft); }
+    .autocomplete-item:hover, .autocomplete-item.active { background: var(--primary-soft); }
     .task-done { text-decoration: line-through; color: var(--muted); }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .preview-table th, .preview-table td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
+    .preview-table th { background: var(--surface-2); }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: var(--surface); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      padding-bottom: env(safe-area-inset-bottom);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
     }
     nav.bottom button {
-      border: none; border-radius: 0; background: transparent;
-      padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      border: none; border-radius: 0; background: transparent; padding: 8px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
       font-size: 11px; color: var(--muted); font-weight: 600;
     }
     nav.bottom button.active { color: var(--primary); background: var(--primary-soft); }
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 60;
-      background: rgba(15, 23, 22, 0.5);
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 22, 0.5);
       display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto;
       background: var(--surface); border-radius: 18px 18px 0 0; padding: 18px;
-      box-shadow: 0 -8px 30px rgba(0,0,0,0.18);
     }
     .toast {
       position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
@@ -202,72 +184,72 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'ergostock_data_v2';
+    const STORAGE_KEY = 'ergostock_data_v3';
     const TENSION_THRESHOLD = 0.75;
+    const PATIENT_STATUSES = ['EHPAD', 'USLD', 'Retour domicile', 'Sorti'];
 
     const DEFAULT_DATA = {
       categories: [
-        'Fauteuil roulant',
-        'Coussin anti-escarre',
-        'Déambulateur',
-        'Lève-malade',
-        'Attelle / Positionnement',
-        'Lit / Matelas'
+        'Fauteuil roulant', 'Coussin anti-escarre', 'Déambulateur',
+        'Lève-malade', 'Attelle / Positionnement', 'Lit / Matelas'
       ],
       reserves: ['Réserve RDC', 'Local Étage 1', 'Local Étage 3'],
       floors: 6,
       rooms: Array.from({ length: 80 }, (_, i) => {
         const floor = Math.min(6, Math.floor(i / 14) + 1);
-        const idx = (i % 14) + 1;
-        const number = String(floor * 100 + idx);
-        return { id: 'r_' + number, number, floor };
+        const number = String(floor * 100 + (i % 14) + 1);
+        return { id: 'r_' + number, number, floor, isDouble: false };
       }),
       patients: [
-        { id: 'p1', lastName: 'Michu', firstName: 'Madeleine', roomId: 'r_201', status: 'EHPAD', notes: '' },
+        { id: 'p1', lastName: 'Michu', firstName: 'Madeleine', roomId: 'r_201A', status: 'EHPAD', notes: '' },
         { id: 'p2', lastName: 'Lefèvre', firstName: 'Robert', roomId: 'r_304', status: 'Retour domicile', notes: 'Parti en famille avec coussin' },
-        { id: 'p3', lastName: 'Durand', firstName: 'Simone', roomId: 'r_102', status: 'EHPAD', notes: '' }
+        { id: 'p3', lastName: 'Durand', firstName: 'Simone', roomId: 'r_102', status: 'USLD', notes: '' }
       ],
       items: [
         { id: 'm1', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'dispo', reserve: 'Réserve RDC', patientId: null, size: '42x42', ref: 'RH-42', serial: 'SN-01', notes: '' },
         { id: 'm2', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p1', size: '42x42', ref: 'RH-42', serial: 'SN-02', notes: '' },
         { id: 'm3', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p2', size: '42x42', ref: 'RH-42', serial: 'SN-03', notes: 'Emmené à domicile' },
-        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p1', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: 'Repose-pieds à régler' },
-        { id: 'm5', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'dispo', reserve: 'Local Étage 1', patientId: null, size: '45 cm', ref: 'INV-45', serial: 'FR-12', notes: '' },
-        { id: 'm6', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
+        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p3', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: '' },
+        { id: 'm5', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
       ],
       tasks: [
-        { id: 't1', text: 'Régler le repose-pieds du fauteuil', patientId: 'p1', itemId: 'm4', done: false }
+        { id: 't1', text: 'Régler le repose-pieds du fauteuil', patientId: 'p3', itemId: 'm4', done: false }
       ],
       tensionLog: {
-        '2026': {
-          'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-12-20' }
-        }
+        '2026': { 'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-12-20' } }
       }
     };
 
     let state = loadState();
+    ensureDoubleRoomSeed();
     let currentTab = 'materiel';
-    let matSearch = '';
-    let matCat = '';
-    let matReserve = '';
-    let matStatus = '';
-    let patSearch = '';
-    let patStatus = '';
+    let matSearch = '', matCat = '', matReserve = '', matStatus = '';
+    let patSearch = '', patStatus = '';
     let taskFilter = 'todo';
     let statsYear = String(new Date().getFullYear());
+    let pendingExcelImport = null;
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ergostock_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ergostock_data_v2') || localStorage.getItem('ergostock_v1');
         if (!raw) return structuredClone(DEFAULT_DATA);
         const p = JSON.parse(raw);
-        return {
-          ...structuredClone(DEFAULT_DATA),
-          ...p,
-          tensionLog: p.tensionLog || {}
-        };
+        return { ...structuredClone(DEFAULT_DATA), ...p, tensionLog: p.tensionLog || {} };
       } catch {
         return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function ensureDoubleRoomSeed() {
+      if (!state.rooms.some(r => r.number === '201 A') && state.rooms.length) {
+        const r201 = state.rooms.find(r => r.number === '201');
+        if (r201) {
+          state.rooms = state.rooms.filter(r => r.number !== '201');
+          state.rooms.push(
+            { id: 'r_201A', number: '201 A', floor: r201.floor, isDouble: true },
+            { id: 'r_201B', number: '201 B', floor: r201.floor, isDouble: true }
+          );
+        }
       }
     }
 
@@ -287,10 +269,8 @@
         if (inTension) {
           const entry = state.tensionLog[year][g.key] || { count: 0, lastDay: null };
           if (entry.lastDay !== today) {
-            entry.count += 1;
-            entry.lastDay = today;
-            state.tensionLog[year][g.key] = entry;
-            changed = true;
+            entry.count += 1; entry.lastDay = today;
+            state.tensionLog[year][g.key] = entry; changed = true;
           }
         }
       }
@@ -303,35 +283,47 @@
 
     function toast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2400);
     }
 
-    function getRoom(roomId) {
-      return state.rooms.find(r => r.id === roomId) || null;
-    }
+    function getRoom(roomId) { return state.rooms.find(r => r.id === roomId) || null; }
+    function getPatient(patientId) { return state.patients.find(p => p.id === patientId) || null; }
 
-    function getPatient(patientId) {
-      return state.patients.find(p => p.id === patientId) || null;
+    function roomDisplay(r) {
+      if (!r) return 'Sans chambre';
+      return `Ch. ${r.number} (Ét. ${r.floor})`;
     }
 
     function patientDisplay(p) {
       if (!p) return 'Patient inconnu';
       const r = getRoom(p.roomId);
-      const roomTxt = r ? `Ch. ${r.number} (Ét. ${r.floor})` : 'Sans chambre';
-      const homeTag = p.status === 'Retour domicile' ? ' [Domicile]' : p.status === 'Sorti' ? ' [Sorti]' : '';
-      return `${p.lastName.toUpperCase()} ${p.firstName} — ${roomTxt}${homeTag}`;
+      const tag = p.status === 'Retour domicile' ? ' [Domicile]' : p.status === 'USLD' ? ' [USLD]' : p.status === 'Sorti' ? ' [Sorti]' : '';
+      return `${p.lastName.toUpperCase()} ${p.firstName} — ${roomDisplay(r)}${tag}`;
+    }
+
+    function normalizeRoomNumber(raw) {
+      return String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/^(\d+)\s*([AB])$/, '$1 $2');
+    }
+
+    function ensureRoomExists(roomNumber, floorHint) {
+      const norm = normalizeRoomNumber(roomNumber);
+      if (!norm) return null;
+      let existing = state.rooms.find(r => normalizeRoomNumber(r.number) === norm);
+      if (existing) return existing;
+      const digits = norm.match(/\d+/);
+      const floor = floorHint || (digits ? Math.max(1, Math.min(20, parseInt(digits[0][0], 10) || 1)) : 1);
+      existing = { id: 'r_' + norm.replace(/\W+/g, '_'), number: norm, floor, isDouble: /\s[AB]$/.test(norm) };
+      state.rooms.push(existing);
+      if (floor > state.floors) state.floors = floor;
+      return existing;
     }
 
     function groupItems() {
       const map = new Map();
       for (const it of state.items) {
         const key = `${it.category}||${it.model}`;
-        if (!map.has(key)) {
-          map.set(key, { key, category: it.category, model: it.model, total: 0, available: 0, assigned: 0, hs: 0, items: [] });
-        }
+        if (!map.has(key)) map.set(key, { key, category: it.category, model: it.model, total: 0, available: 0, assigned: 0, hs: 0, items: [] });
         const g = map.get(key);
         g.total++;
         if (it.status === 'dispo') g.available++;
@@ -342,12 +334,15 @@
       return Array.from(map.values()).sort((a, b) => a.model.localeCompare(b.model, 'fr'));
     }
 
+    function updateHeader() {
+      const todo = state.tasks.filter(t => !t.done).length;
+      document.getElementById('headerSub').textContent = `${state.items.length} matériels • ${state.patients.length} patients • ${state.rooms.length} ch.${todo ? ` • ${todo} tâche${todo > 1 ? 's' : ''}` : ''}`;
+    }
+
     function render() {
       syncTensionLog();
+      updateHeader();
       document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
-      const todoCount = state.tasks.filter(t => !t.done).length;
-      document.getElementById('headerSub').textContent = `${state.items.length} matériels • ${state.patients.length} patients${todoCount ? ` • ${todoCount} tâche${todoCount > 1 ? 's' : ''}` : ''}`;
-
       const app = document.getElementById('app');
       if (currentTab === 'materiel') renderMateriel(app);
       else if (currentTab === 'patients') renderPatients(app);
@@ -358,25 +353,6 @@
 
     /* ==================== MATERIEL ==================== */
     function renderMateriel(app) {
-      const q = matSearch.trim().toLowerCase();
-      const groups = groupItems().filter(g => {
-        if (matCat && g.category !== matCat) return false;
-        const matchUnit = g.items.some(it => {
-          if (matReserve && it.reserve !== matReserve) return false;
-          if (matStatus && it.status !== matStatus) return false;
-          if (!q) return true;
-          const p = getPatient(it.patientId);
-          const r = p ? getRoom(p.roomId) : null;
-          const hay = [
-            g.model, g.category, it.ref, it.serial, it.size, it.reserve, it.notes,
-            p ? `${p.firstName} ${p.lastName} ${p.status}` : '',
-            r ? `${r.number} etage ${r.floor}` : ''
-          ].filter(Boolean).join(' ').toLowerCase();
-          return hay.includes(q);
-        });
-        return matchUnit;
-      });
-
       app.innerHTML = `
         <div class="card">
           <div class="row-between" style="margin-bottom:8px;">
@@ -403,144 +379,152 @@
             </select>
           </div>
         </div>
-
-        ${groups.length ? groups.map(g => {
-          const byReserve = {};
-          g.items.filter(i => i.status === 'dispo').forEach(i => {
-            const k = i.reserve || 'Sans réserve';
-            byReserve[k] = (byReserve[k] || 0) + 1;
-          });
-          const dispoSummary = Object.entries(byReserve).map(([r, n]) => `${n} en ${r}`).join(', ') || 'Aucun';
-          const occPct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
-          const occCls = occPct >= 90 || g.available === 0 ? 'danger' : occPct >= 75 ? 'warn' : 'neutral';
-
-          const visibleUnits = g.items.filter(it => {
-            if (matReserve && it.reserve !== matReserve) return false;
-            if (matStatus && it.status !== matStatus) return false;
-            if (!q) return true;
-            const p = getPatient(it.patientId);
-            const r = p ? getRoom(p.roomId) : null;
-            const hay = [
-              g.model, g.category, it.ref, it.serial, it.size, it.reserve, it.notes,
-              p ? `${p.firstName} ${p.lastName} ${p.status}` : '',
-              r ? `${r.number} etage ${r.floor}` : ''
-            ].filter(Boolean).join(' ').toLowerCase();
-            return hay.includes(q);
-          });
-
-          return `
-            <div class="card">
-              <div class="row-between">
-                <div>
-                  <strong style="font-size:16px;">${esc(g.model)}</strong>
-                  <div class="subtitle">${esc(g.category)} • ${g.total} exemplaire${g.total > 1 ? 's' : ''}</div>
-                </div>
-                <div class="row">
-                  <span class="pill ok">Dispo : ${g.available}</span>
-                  <span class="pill warn">Occupé : ${g.assigned}</span>
-                  ${g.hs ? `<span class="pill danger">HS : ${g.hs}</span>` : ''}
-                  <span class="pill ${occCls}">${occPct}%</span>
-                </div>
-              </div>
-              <div class="subtitle" style="margin-top:6px;"><strong>Stock dispo :</strong> ${esc(dispoSummary)}</div>
-              <details ${q || matStatus || matReserve || g.items.length <= 4 ? 'open' : ''}>
-                <summary>Voir le détail (${visibleUnits.length})</summary>
-                <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
-                  ${visibleUnits.map(it => {
-                    const p = getPatient(it.patientId);
-                    const meta = [it.size, it.ref && `Réf ${it.ref}`, it.serial && `N° ${it.serial}`, it.notes].filter(Boolean).join(' • ');
-                    return `
-                      <div class="unit-row">
-                        <div style="min-width:180px; flex:1;">
-                          <div style="font-size:13px; font-weight:600;">
-                            ${it.status === 'dispo' ? `🟢 Dispo — ${esc(it.reserve || 'Sans réserve')}` : it.status === 'attribue' ? `🟡 ${esc(patientDisplay(p))}` : `🔴 HS — ${esc(it.reserve || 'Sans réserve')}`}
-                          </div>
-                          ${meta ? `<div class="subtitle">${esc(meta)}</div>` : ''}
-                        </div>
-                        <div class="row">
-                          <button class="small" onclick="openTaskModal('${it.id}', '${p ? p.id : ''}')">Tâche</button>
-                          ${it.status === 'dispo' ? `<button class="small primary" onclick="openAssignModal('${it.id}')">Attribuer</button>` : ''}
-                          ${it.status === 'attribue' ? `<button class="small" onclick="openReturnModal('${it.id}')">Retour</button>` : ''}
-                          ${it.status === 'hs' ? `<button class="small" onclick="markItemDispo('${it.id}')">Remettre dispo</button>` : ''}
-                          <button class="small ghost" title="Dupliquer" onclick="duplicateItem('${it.id}')">Dupliquer</button>
-                          <button class="small ghost" onclick="openItemModal('${it.id}')">Éditer</button>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </details>
-            </div>
-          `;
-        }).join('') : `<div class="card empty">Aucun matériel ne correspond à votre recherche.</div>`}
+        <div id="matResults"></div>
       `;
-
-      document.getElementById('matSearchInput').oninput = e => { matSearch = e.target.value; renderMateriel(app); };
-      document.getElementById('matCatFilter').onchange = e => { matCat = e.target.value; renderMateriel(app); };
-      document.getElementById('matResFilter').onchange = e => { matReserve = e.target.value; renderMateriel(app); };
-      document.getElementById('matStatusFilter').onchange = e => { matStatus = e.target.value; renderMateriel(app); };
+      renderMaterielResults();
+      const inp = document.getElementById('matSearchInput');
+      inp.addEventListener('input', () => { matSearch = inp.value; renderMaterielResults(); });
+      document.getElementById('matCatFilter').onchange = e => { matCat = e.target.value; renderMaterielResults(); };
+      document.getElementById('matResFilter').onchange = e => { matReserve = e.target.value; renderMaterielResults(); };
+      document.getElementById('matStatusFilter').onchange = e => { matStatus = e.target.value; renderMaterielResults(); };
       document.getElementById('btnAddItem').onclick = () => openItemModal(null);
+    }
+
+    function renderMaterielResults() {
+      const container = document.getElementById('matResults');
+      if (!container) return;
+      const q = matSearch.trim().toLowerCase();
+      const matchesUnit = it => {
+        if (matReserve && it.reserve !== matReserve) return false;
+        if (matStatus && it.status !== matStatus) return false;
+        if (!q) return true;
+        const p = getPatient(it.patientId);
+        const r = p ? getRoom(p.roomId) : null;
+        return [it.model, it.category, it.ref, it.serial, it.size, it.reserve, it.notes, p ? `${p.firstName} ${p.lastName} ${p.status}` : '', r ? `${r.number} etage ${r.floor}` : '']
+          .filter(Boolean).join(' ').toLowerCase().includes(q);
+      };
+      const groups = groupItems().filter(g => (!matCat || g.category === matCat) && g.items.some(matchesUnit));
+
+      container.innerHTML = groups.length ? groups.map(g => {
+        const byRes = {};
+        g.items.filter(i => i.status === 'dispo').forEach(i => { const k = i.reserve || 'Réserve'; byRes[k] = (byRes[k] || 0) + 1; });
+        const dispoTxt = Object.entries(byRes).map(([r, n]) => `${n} en ${r}`).join(', ') || 'Aucun';
+        const occPct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
+        const occCls = occPct >= 90 || g.available === 0 ? 'danger' : occPct >= 75 ? 'warn' : 'neutral';
+        const visibleUnits = g.items.filter(matchesUnit);
+
+        return `
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <strong style="font-size:16px;">${esc(g.model)}</strong>
+                <div class="subtitle">${esc(g.category)} • ${g.total} exemplaire${g.total > 1 ? 's' : ''}</div>
+              </div>
+              <div class="row">
+                <span class="pill ok">Dispo : ${g.available}</span>
+                <span class="pill warn">Occupé : ${g.assigned}</span>
+                ${g.hs ? `<span class="pill danger">HS : ${g.hs}</span>` : ''}
+                <span class="pill ${occCls}">${occPct}%</span>
+              </div>
+            </div>
+            <div class="subtitle" style="margin-top:6px;"><strong>Stock dispo :</strong> ${esc(dispoTxt)}</div>
+            <details ${q || matStatus || matReserve || g.items.length <= 4 ? 'open' : ''}>
+              <summary>Voir le détail (${visibleUnits.length})</summary>
+              <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                ${visibleUnits.map(it => {
+                  const p = getPatient(it.patientId);
+                  const meta = [it.size, it.ref && `Réf ${it.ref}`, it.serial && `N° ${it.serial}`, it.notes].filter(Boolean).join(' • ');
+                  return `
+                    <div class="unit-row">
+                      <div style="min-width:180px; flex:1;">
+                        <div style="font-size:13px; font-weight:600;">
+                          ${it.status === 'dispo' ? `🟢 Dispo — ${esc(it.reserve || 'Sans réserve')}` : it.status === 'attribue' ? `🟡 ${esc(patientDisplay(p))}` : `🔴 HS — ${esc(it.reserve || 'Sans réserve')}`}
+                        </div>
+                        ${meta ? `<div class="subtitle">${esc(meta)}</div>` : ''}
+                      </div>
+                      <div class="row">
+                        <button class="small" onclick="openTaskModal('${it.id}', '${p ? p.id : ''}')">Tâche</button>
+                        ${it.status === 'dispo' ? `<button class="small primary" onclick="openAssignModal('${it.id}')">Attribuer</button>` : ''}
+                        ${it.status === 'attribue' ? `<button class="small" onclick="openReturnModal('${it.id}')">Retour</button>` : ''}
+                        ${it.status === 'hs' ? `<button class="small" onclick="markItemDispo('${it.id}')">Remettre dispo</button>` : ''}
+                        <button class="small ghost" onclick="duplicateItem('${it.id}')">Dupliquer</button>
+                        <button class="small ghost" onclick="openItemModal('${it.id}')">Éditer</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </details>
+          </div>
+        `;
+      }).join('') : `<div class="card empty">Aucun matériel ne correspond à la recherche.</div>`;
     }
 
     /* ==================== PATIENTS ==================== */
     function renderPatients(app) {
+      app.innerHTML = `
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong id="patCount">Patients</strong>
+            <button class="primary small" id="btnAddPatient">+ Patient</button>
+          </div>
+          <div class="grid-2">
+            <input id="patSearchInput" type="search" placeholder="Nom, prénom, n° chambre (ex. 201 A)..." value="${esc(patSearch)}" />
+            <select id="patStatusFilter">
+              <option value="">Tous statuts</option>
+              ${PATIENT_STATUSES.map(s => `<option value="${s}" ${patStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div id="patResults"></div>
+      `;
+      renderPatientsResults();
+      const inp = document.getElementById('patSearchInput');
+      inp.addEventListener('input', () => { patSearch = inp.value; renderPatientsResults(); });
+      document.getElementById('patStatusFilter').onchange = e => { patStatus = e.target.value; renderPatientsResults(); };
+      document.getElementById('btnAddPatient').onclick = () => openPatientModal(null);
+    }
+
+    function renderPatientsResults() {
+      const container = document.getElementById('patResults');
+      if (!container) return;
       const q = patSearch.trim().toLowerCase();
       const list = state.patients
         .filter(p => {
           if (patStatus && p.status !== patStatus) return false;
           if (!q) return true;
           const r = getRoom(p.roomId);
-          return `${p.lastName} ${p.firstName} ${p.notes || ''} ${r ? `chambre ${r.number} etage ${r.floor}` : ''}`.toLowerCase().includes(q);
+          return `${p.lastName} ${p.firstName} ${p.status} ${p.notes || ''} ${r ? `chambre ${r.number} etage ${r.floor}` : ''}`.toLowerCase().includes(q);
         })
         .sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr'));
+      const countEl = document.getElementById('patCount');
+      if (countEl) countEl.textContent = `Patients (${list.length}/${state.patients.length})`;
 
-      app.innerHTML = `
-        <div class="card">
-          <div class="row-between" style="margin-bottom:8px;">
-            <strong>Patients (${list.length}/${state.patients.length})</strong>
-            <button class="primary small" id="btnAddPatient">+ Patient</button>
-          </div>
-          <div class="grid-2">
-            <input id="patSearchInput" type="search" placeholder="Nom, prénom, n° chambre..." value="${esc(patSearch)}" />
-            <select id="patStatusFilter">
-              <option value="">Tous statuts</option>
-              <option value="EHPAD" ${patStatus === 'EHPAD' ? 'selected' : ''}>En EHPAD</option>
-              <option value="Retour domicile" ${patStatus === 'Retour domicile' ? 'selected' : ''}>Retour domicile</option>
-              <option value="Sorti" ${patStatus === 'Sorti' ? 'selected' : ''}>Sorti</option>
-            </select>
-          </div>
-        </div>
-
-        ${list.length ? list.map(p => {
-          const r = getRoom(p.roomId);
-          const assigned = state.items.filter(i => i.patientId === p.id);
-          const statusCls = p.status === 'Retour domicile' ? 'info' : p.status === 'Sorti' ? 'neutral' : 'ok';
-          return `
-            <div class="card">
-              <div class="row-between">
-                <div>
-                  <strong>${esc(p.lastName.toUpperCase())} ${esc(p.firstName)}</strong>
-                  <div class="subtitle">${r ? `Ch. ${esc(r.number)} • Étage ${r.floor}` : 'Sans chambre'}${p.notes ? ` • ${esc(p.notes)}` : ''}</div>
-                </div>
-                <div class="row">
-                  <span class="pill ${statusCls}">${esc(p.status)}</span>
-                  <button class="small" onclick="openTaskModal('', '${p.id}')">+ Tâche</button>
-                  <button class="small ghost" onclick="openPatientModal('${p.id}')">Éditer</button>
-                </div>
+      container.innerHTML = list.length ? list.map(p => {
+        const r = getRoom(p.roomId);
+        const assigned = state.items.filter(i => i.patientId === p.id);
+        const cls = p.status === 'Retour domicile' ? 'info' : p.status === 'USLD' ? 'warn' : p.status === 'Sorti' ? 'neutral' : 'ok';
+        return `
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <strong>${esc(p.lastName.toUpperCase())} ${esc(p.firstName)}</strong>
+                <div class="subtitle">${esc(roomDisplay(r))}${p.notes ? ` • ${esc(p.notes)}` : ''}</div>
               </div>
-              <div style="margin-top:8px;">
-                ${assigned.length
-                  ? assigned.map(i => `<span class="pill warn" style="margin:2px 4px 2px 0;">${esc(i.model)}${i.size ? ` (${esc(i.size)})` : ''} <button style="border:none;background:transparent;padding:0 0 0 4px;color:inherit;font-size:13px;" title="Retour au stock" onclick="openReturnModal('${i.id}')">↩</button></span>`).join('')
-                  : '<span class="subtitle">Aucun matériel attribué</span>'}
+              <div class="row">
+                <span class="pill ${cls}">${esc(p.status)}</span>
+                <button class="small" onclick="openTaskModal('', '${p.id}')">+ Tâche</button>
+                <button class="small ghost" onclick="openPatientModal('${p.id}')">Éditer</button>
               </div>
             </div>
-          `;
-        }).join('') : `<div class="card empty">Aucun patient trouvé.</div>`}
-      `;
-
-      document.getElementById('patSearchInput').oninput = e => { patSearch = e.target.value; renderPatients(app); };
-      document.getElementById('patStatusFilter').onchange = e => { patStatus = e.target.value; renderPatients(app); };
-      document.getElementById('btnAddPatient').onclick = () => openPatientModal(null);
+            <div style="margin-top:8px;">
+              ${assigned.length
+                ? assigned.map(i => `<span class="pill warn" style="margin:2px 4px 2px 0;">${esc(i.model)}${i.size ? ` (${esc(i.size)})` : ''} <button style="border:none;background:transparent;padding:0 0 0 4px;color:inherit;font-size:13px;" title="Retour au stock" onclick="openReturnModal('${i.id}')">↩</button></span>`).join('')
+                : '<span class="subtitle">Aucun matériel attribué</span>'}
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="card empty">Aucun patient trouvé.</div>`;
     }
 
     /* ==================== TACHES ==================== */
@@ -584,19 +568,14 @@
       const dispo = state.items.filter(i => i.status === 'dispo').length;
       const occ = state.items.filter(i => i.status === 'attribue').length;
       const hs = state.items.filter(i => i.status === 'hs').length;
+      const usldCount = state.patients.filter(p => p.status === 'USLD').length;
       const homeCount = state.patients.filter(p => p.status === 'Retour domicile').length;
 
-      const availableYears = Array.from(new Set([String(new Date().getFullYear()), ...Object.keys(state.tensionLog)])).sort().reverse();
-      if (!availableYears.includes(statsYear)) statsYear = availableYears[0];
-      const logYear = state.tensionLog[statsYear] || {};
-      const tensionRows = Object.entries(logYear)
-        .map(([key, v]) => {
-          const [cat, model] = key.split('||');
-          return { key, cat, model, count: v.count || 0, lastDay: v.lastDay || '' };
-        })
+      const years = Array.from(new Set([String(new Date().getFullYear()), ...Object.keys(state.tensionLog)])).sort().reverse();
+      if (!years.includes(statsYear)) statsYear = years[0];
+      const tensionRows = Object.entries(state.tensionLog[statsYear] || {})
+        .map(([key, v]) => { const [cat, model] = key.split('||'); return { key, cat, model, count: v.count || 0, lastDay: v.lastDay || '' }; })
         .sort((a, b) => b.count - a.count);
-
-      const hsByModel = groups.filter(g => g.hs > 0).sort((a, b) => b.hs - a.hs);
 
       app.innerHTML = `
         <div class="kpi-grid">
@@ -605,128 +584,126 @@
           <div class="kpi"><div class="kpi-val" style="color:var(--warn);">${occ}</div><div class="kpi-lbl">Occupés</div></div>
           <div class="kpi"><div class="kpi-val" style="color:var(--danger);">${hs}</div><div class="kpi-lbl">HS / Panne</div></div>
         </div>
-
         <div class="card">
           <div class="row-between">
             <strong>Occupation à l'instant T</strong>
-            <span class="pill info">${homeCount} patient${homeCount > 1 ? 's' : ''} à domicile</span>
+            <div class="row">
+              <span class="pill warn">${usldCount} USLD</span>
+              <span class="pill info">${homeCount} Domicile</span>
+            </div>
           </div>
           ${groups.map(g => {
             const pct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
             const cls = pct >= 90 || g.available === 0 ? 'danger' : pct >= 75 ? 'warn' : '';
-            return `
-              <div style="margin-top:10px;">
-                <div class="row-between">
-                  <span style="font-size:14px; font-weight:600;">${esc(g.model)}</span>
-                  <span class="subtitle">${g.assigned}/${g.total} (${pct}%) • Dispo ${g.available}${g.hs ? ` • HS ${g.hs}` : ''}</span>
-                </div>
-                <div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div>
-              </div>
-            `;
+            return `<div style="margin-top:10px;"><div class="row-between"><span style="font-size:14px;font-weight:600;">${esc(g.model)}</span><span class="subtitle">${g.assigned}/${g.total} (${pct}%)</span></div><div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div></div>`;
           }).join('')}
         </div>
-
         <div class="card">
           <div class="row-between" style="margin-bottom:6px;">
-            <div>
-              <strong>Bilan annuel des tensions (aide aux achats)</strong>
-              <div class="subtitle">Jours où une référence a atteint ≥ 75% occupé ou 0 dispo</div>
-            </div>
+            <div><strong>Bilan annuel des tensions (aide aux achats)</strong><div class="subtitle">Jours avec ≥ 75% occupé ou 0 dispo</div></div>
             <div class="row">
-              <select id="statsYearSelect" style="width:auto;">
-                ${availableYears.map(y => `<option value="${y}" ${statsYear === y ? 'selected' : ''}>${y}</option>`).join('')}
-              </select>
+              <select id="statsYearSelect" style="width:auto;">${years.map(y => `<option value="${y}" ${statsYear === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
               <button class="small danger" onclick="resetTensionYear('${statsYear}')">RAZ ${statsYear}</button>
             </div>
           </div>
           ${tensionRows.length ? tensionRows.map(r => {
             const badge = r.count >= 5 ? '<span class="pill danger">Priorité achat</span>' : r.count >= 2 ? '<span class="pill warn">À surveiller</span>' : '<span class="pill neutral">Ponctuel</span>';
-            return `
-              <div class="row-between" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--surface-2);">
-                <div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}${r.lastDay ? ` • dernier pic : ${r.lastDay}` : ''}</div></div>
-                <div class="row"><span class="pill neutral">${r.count} j</span>${badge}</div>
-              </div>
-            `;
+            return `<div class="row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--surface-2);"><div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}</div></div><div class="row"><span class="pill neutral">${r.count} j</span>${badge}</div></div>`;
           }).join('') : `<div class="empty">Aucune tension enregistrée sur ${statsYear}.</div>`}
         </div>
-
-        <div class="card">
-          <strong>Matériel le plus souvent HS</strong>
-          ${hsByModel.length ? hsByModel.map(g => `
-            <div class="row-between" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--surface-2);">
-              <div><strong>${esc(g.model)}</strong><div class="subtitle">${esc(g.category)}</div></div>
-              <span class="pill danger">${g.hs} HS</span>
-            </div>
-          `).join('') : '<div class="subtitle" style="margin-top:6px;">Aucun matériel HS actuellement.</div>'}
-        </div>
       `;
-
       document.getElementById('statsYearSelect').onchange = e => { statsYear = e.target.value; renderStats(app); };
     }
 
-    /* ==================== REGLAGES ==================== */
+    /* ==================== REGLAGES & IMPORT EXCEL ==================== */
     function renderReglages(app) {
       app.innerHTML = `
         <div class="card">
-          <strong>Sauvegarde des données (JSON)</strong>
-          <div class="subtitle" style="margin-bottom:10px;">Exportez une copie avant une mise à jour ou pour la transférer sur un autre téléphone.</div>
+          <strong>Import Excel / CSV (stock & patients)</strong>
+          <div class="subtitle" style="margin-bottom:10px;">Colonnes reconnues : <code>materiel</code> / <code>modele</code>, <code>categorie</code>, <code>reserve</code>, <code>taille</code>, <code>ref</code>, <code>serie</code>, <code>etat</code>, <code>notes_materiel</code>, <code>nom</code>, <code>prenom</code>, <code>chambre</code>, <code>statut_patient</code> (EHPAD, USLD, Retour domicile, Sorti).</div>
           <div class="row">
+            <button class="primary" id="btnPickExcel">Importer Excel / CSV</button>
+            <button id="btnDownloadTemplate">Télécharger modèle CSV</button>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+          </div>
+          <div id="excelPreviewBox" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <strong>Sauvegarde JSON</strong>
+          <div class="row" style="margin-top:8px;">
             <button class="primary" id="btnExport">Exporter JSON</button>
-            <button id="btnImport">Importer JSON</button>
-            <input type="file" id="importFile" accept="application/json" style="display:none;" />
+            <button id="btnImportJson">Importer JSON</button>
+            <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
             <button class="danger" id="btnResetDemo">Réinitialiser démo</button>
           </div>
         </div>
 
         <div class="card">
-          <strong>Catégories de matériel</strong>
-          <div class="row" style="margin-top:8px;">
-            <input id="newCatInput" placeholder="Nouvelle catégorie..." style="flex:1;" />
-            <button class="primary small" id="btnAddCat">Ajouter</button>
-          </div>
-          <div class="chip-list">
-            ${state.categories.map((c, idx) => `<span class="chip">${esc(c)} <button onclick="removeCat(${idx})">×</button></span>`).join('')}
-          </div>
-        </div>
-
-        <div class="card">
-          <strong>Salles de stockage / réserves</strong>
-          <div class="row" style="margin-top:8px;">
-            <input id="newResInput" placeholder="Nouvelle réserve..." style="flex:1;" />
-            <button class="primary small" id="btnAddRes">Ajouter</button>
-          </div>
-          <div class="chip-list">
-            ${state.reserves.map((r, idx) => `<span class="chip">${esc(r)} <button onclick="removeRes(${idx})">×</button></span>`).join('')}
+          <strong>Catégories & réserves</strong>
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label>Nouvelle catégorie</label>
+              <div class="row"><input id="newCatInput" placeholder="Ex. Verticalisateur" style="flex:1;" /><button class="primary small" id="btnAddCat">+</button></div>
+              <div class="chip-list">${state.categories.map((c, i) => `<span class="chip">${esc(c)} <button onclick="removeCat(${i})">×</button></span>`).join('')}</div>
+            </div>
+            <div>
+              <label>Nouvelle réserve</label>
+              <div class="row"><input id="newResInput" placeholder="Ex. Réserve USLD" style="flex:1;" /><button class="primary small" id="btnAddRes">+</button></div>
+              <div class="chip-list">${state.reserves.map((r, i) => `<span class="chip">${esc(r)} <button onclick="removeRes(${i})">×</button></span>`).join('')}</div>
+            </div>
           </div>
         </div>
 
         <div class="card">
-          <strong>Étages & chambres (${state.rooms.length} chambres sur ${state.floors} étages)</strong>
-          <div class="subtitle" style="margin-bottom:8px;">Générateur rapide pour recréer la numérotation par étage.</div>
+          <strong>Chambres (${state.rooms.length} enregistrées sur ${state.floors} étages)</strong>
+          <div class="subtitle" style="margin-bottom:8px;">Générateur en masse (jusqu'à 600+ chambres) et gestion des chambres doubles (A / B).</div>
           <div class="grid-3">
             <div class="field"><label>Nb étages</label><input type="number" id="genFloors" min="1" max="20" value="${state.floors}" /></div>
-            <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="50" value="14" /></div>
-            <div class="field"><label>Départ étage (ex. 100)</label><input type="number" id="genStep" value="100" /></div>
+            <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="200" value="100" /></div>
+            <div class="field"><label>Type</label><select id="genDouble"><option value="single">Simple (101)</option><option value="double">Double A & B (101 A / 101 B)</option></select></div>
           </div>
           <button class="primary small" id="btnGenRooms">Générer les chambres</button>
-          <div class="row" style="margin-top:10px;">
-            <input id="singleRoomNum" placeholder="Numéro (ex. 215)" style="width:150px;" />
-            <input id="singleRoomFloor" type="number" placeholder="Étage" style="width:90px;" value="1" />
-            <button class="small" id="btnAddRoom">+ Ajouter 1 chambre</button>
+          <div class="row" style="margin-top:12px;">
+            <input id="doubleRoomInput" placeholder="Transformer une chambre en double (ex. 101)" style="max-width:300px;" />
+            <button class="small" id="btnMakeDouble">Passer en 101 A / 101 B</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <input id="singleRoomNum" placeholder="Ajouter chambre (ex. 612 B)" style="width:180px;" />
+            <input id="singleRoomFloor" type="number" value="6" style="width:80px;" />
+            <button class="small" id="btnAddRoom">+ Ajouter</button>
           </div>
         </div>
       `;
 
+      document.getElementById('btnDownloadTemplate').onclick = () => {
+        const csv = 'materiel,categorie,reserve,taille,ref,serie,etat,notes_materiel,nom,prenom,chambre,statut_patient\nCoussin Roho,Coussin anti-escarre,Réserve RDC,42x42,RH-42,SN-10,attribue,,Michu,Madeleine,201 A,EHPAD\nDéambulateur 4 roues,Déambulateur,Local Étage 1,Standard,DB-04,,dispo,Stock neuf,,,,\n';
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'modele-ergostock.csv'; a.click();
+        toast('Modèle CSV téléchargé');
+      };
+
+      document.getElementById('btnPickExcel').onclick = () => document.getElementById('excelFileInput').click();
+      document.getElementById('excelFileInput').onchange = async e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const rows = await parseSpreadsheetFile(file);
+          prepareExcelImport(rows);
+        } catch (err) {
+          toast('Lecture Excel impossible : ' + (err.message || 'format non supporté'));
+        }
+      };
+
       document.getElementById('btnExport').onclick = () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `ergostock-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
+        a.href = URL.createObjectURL(blob); a.download = `ergostock-${new Date().toISOString().slice(0, 10)}.json`; a.click();
         toast('Export JSON téléchargé');
       };
-      document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
-      document.getElementById('importFile').onchange = e => {
+      document.getElementById('btnImportJson').onclick = () => document.getElementById('importJsonInput').click();
+      document.getElementById('importJsonInput').onchange = e => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -735,92 +712,243 @@
             const parsed = JSON.parse(reader.result);
             state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {} };
             saveState(); render(); toast('Import JSON réussi');
-          } catch { toast('Fichier JSON invalide'); }
+          } catch { toast('JSON invalide'); }
         };
         reader.readAsText(file);
       };
       document.getElementById('btnResetDemo').onclick = () => {
-        if (!confirm('Remettre les données de démonstration ? Pensez à exporter en JSON avant.')) return;
-        state = structuredClone(DEFAULT_DATA);
-        saveState(); render(); toast('Données de démo restaurées');
+        if (!confirm('Réinitialiser avec les données de démo ?')) return;
+        state = structuredClone(DEFAULT_DATA); saveState(); render(); toast('Démo restaurée');
       };
       document.getElementById('btnAddCat').onclick = () => {
         const v = document.getElementById('newCatInput').value.trim();
-        if (!v || state.categories.includes(v)) return;
-        state.categories.push(v); saveState(); render(); toast('Catégorie ajoutée');
+        if (v && !state.categories.includes(v)) { state.categories.push(v); saveState(); render(); }
       };
       document.getElementById('btnAddRes').onclick = () => {
         const v = document.getElementById('newResInput').value.trim();
-        if (!v || state.reserves.includes(v)) return;
-        state.reserves.push(v); saveState(); render(); toast('Réserve ajoutée');
+        if (v && !state.reserves.includes(v)) { state.reserves.push(v); saveState(); render(); }
       };
       document.getElementById('btnGenRooms').onclick = () => {
         const floors = Math.max(1, parseInt(document.getElementById('genFloors').value, 10) || 1);
         const perFloor = Math.max(1, parseInt(document.getElementById('genPerFloor').value, 10) || 1);
-        const step = Math.max(10, parseInt(document.getElementById('genStep').value, 10) || 100);
-        if (!confirm(`Remplacer la liste des chambres par ${floors * perFloor} chambres ?`)) return;
+        const isDouble = document.getElementById('genDouble').value === 'double';
+        if (!confirm(`Générer ${floors * perFloor * (isDouble ? 2 : 1)} chambres (écrase la liste actuelle) ?`)) return;
         state.floors = floors;
         state.rooms = [];
         for (let f = 1; f <= floors; f++) {
           for (let c = 1; c <= perFloor; c++) {
-            const num = String(f * step + c);
-            state.rooms.push({ id: 'r_' + num, number: num, floor: f });
+            const base = String(f * 100 + c);
+            if (isDouble) {
+              state.rooms.push({ id: `r_${base}A`, number: `${base} A`, floor: f, isDouble: true });
+              state.rooms.push({ id: `r_${base}B`, number: `${base} B`, floor: f, isDouble: true });
+            } else {
+              state.rooms.push({ id: `r_${base}`, number: base, floor: f, isDouble: false });
+            }
           }
         }
         saveState(); render(); toast(`${state.rooms.length} chambres générées`);
       };
+      document.getElementById('btnMakeDouble').onclick = () => {
+        const raw = document.getElementById('doubleRoomInput').value.trim();
+        if (!raw) return;
+        state.rooms = state.rooms.filter(r => normalizeRoomNumber(r.number) !== normalizeRoomNumber(raw));
+        const rA = ensureRoomExists(`${raw} A`);
+        const rB = ensureRoomExists(`${raw} B`);
+        if (rA) rA.isDouble = true;
+        if (rB) rB.isDouble = true;
+        saveState(); render(); toast(`Chambre ${raw} passée en A / B`);
+      };
       document.getElementById('btnAddRoom').onclick = () => {
         const num = document.getElementById('singleRoomNum').value.trim();
-        const floor = parseInt(document.getElementById('singleRoomFloor').value, 10) || 1;
+        const fl = parseInt(document.getElementById('singleRoomFloor').value, 10) || 1;
         if (!num) return;
-        if (state.rooms.some(r => r.number === num)) return toast('Chambre déjà existante');
-        state.rooms.push({ id: 'r_' + num, number: num, floor });
-        state.rooms.sort((a, b) => a.number.localeCompare(b.number, 'fr', { numeric: true }));
+        ensureRoomExists(num, fl);
         saveState(); render(); toast('Chambre ajoutée');
       };
     }
 
-    /* ==================== MODALES & ACTIONS ==================== */
-    function openModal(html) {
-      document.getElementById('modalContent').innerHTML = html;
-      document.getElementById('modalBackdrop').classList.add('open');
+    function parseSpreadsheetFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            if (window.XLSX) {
+              const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+              const ws = wb.Sheets[wb.SheetNames[0]];
+              resolve(XLSX.utils.sheet_to_json(ws, { defval: '' }));
+            } else {
+              const text = new TextDecoder().decode(e.target.result);
+              const lines = text.split(/\r?\n/).filter(Boolean);
+              if (lines.length < 2) return resolve([]);
+              const sep = lines[0].includes(';') ? ';' : ',';
+              const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+              resolve(lines.slice(1).map(line => {
+                const cols = line.split(sep);
+                const obj = {};
+                headers.forEach((h, i) => obj[h] = (cols[i] || '').trim());
+                return obj;
+              }));
+            }
+          } catch (err) { reject(err); }
+        };
+        reader.onerror = () => reject(new Error('Lecture impossible'));
+        reader.readAsArrayBuffer(file);
+      });
     }
+
+    function pickCol(row, keys) {
+      const lowerMap = {};
+      Object.keys(row).forEach(k => lowerMap[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = row[k]);
+      for (const k of keys) {
+        const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (lowerMap[nk] !== undefined && String(lowerMap[nk]).trim() !== '') return String(lowerMap[nk]).trim();
+      }
+      return '';
+    }
+
+    function normalizePatientStatus(raw) {
+      const s = String(raw || '').toLowerCase();
+      if (s.includes('usld')) return 'USLD';
+      if (s.includes('dom') || s.includes('retour')) return 'Retour domicile';
+      if (s.includes('sort')) return 'Sorti';
+      return 'EHPAD';
+    }
+
+    function prepareExcelImport(rows) {
+      const parsed = rows.map(row => {
+        const lastName = pickCol(row, ['nom', 'lastname', 'nom_patient', 'patient_nom']);
+        const firstName = pickCol(row, ['prenom', 'prénom', 'firstname', 'prenom_patient']);
+        const room = pickCol(row, ['chambre', 'ch', 'room', 'num_chambre']);
+        const statusRaw = pickCol(row, ['statut_patient', 'statut', 'secteur', 'unite', 'unité']);
+        const model = pickCol(row, ['materiel', 'matériel', 'modele', 'modèle', 'article', 'equipement', 'équipement']);
+        const category = pickCol(row, ['categorie', 'catégorie', 'type', 'famille']) || state.categories[0] || 'Divers';
+        const reserve = pickCol(row, ['reserve', 'réserve', 'stock', 'local']) || state.reserves[0] || 'Réserve RDC';
+        const size = pickCol(row, ['taille', 'dim', 'dimensions']);
+        const ref = pickCol(row, ['ref', 'reference', 'référence']);
+        const serial = pickCol(row, ['serie', 'série', 'sn', 'num_serie', 'n_serie']);
+        const notes = pickCol(row, ['notes_materiel', 'notes', 'commentaire', 'remarque']);
+        const etatRaw = pickCol(row, ['etat', 'état', 'dispo', 'disponibilite']).toLowerCase();
+        let itemStatus = etatRaw.includes('hs') || etatRaw.includes('panne') || etatRaw.includes('repar') ? 'hs' : 'dispo';
+        if ((lastName || firstName) && (etatRaw.includes('attrib') || etatRaw.includes('occup') || !etatRaw)) itemStatus = 'attribue';
+        return { lastName, firstName, room, patientStatus: normalizePatientStatus(statusRaw), model, category, reserve, size, ref, serial, notes, itemStatus };
+      }).filter(r => r.lastName || r.firstName || r.model);
+
+      pendingExcelImport = parsed;
+      const box = document.getElementById('excelPreviewBox');
+      if (!parsed.length) {
+        box.innerHTML = `<div class="subtitle">Aucune ligne exploitable détectée.</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="row-between">
+          <span class="pill info">${parsed.length} ligne(s) prête(s)</span>
+          <button class="primary small" id="btnConfirmExcel">Valider l'import</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="preview-table">
+            <thead><tr><th>Patient</th><th>Chambre</th><th>Statut</th><th>Matériel</th><th>État</th></tr></thead>
+            <tbody>
+              ${parsed.slice(0, 8).map(r => `<tr><td>${esc(`${r.lastName} ${r.firstName}`.trim() || '-')}</td><td>${esc(r.room || '-')}</td><td>${esc(r.patientStatus)}</td><td>${esc(r.model || '-')}</td><td>${esc(r.itemStatus)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('btnConfirmExcel').onclick = commitExcelImport;
+    }
+
+    function commitExcelImport() {
+      if (!pendingExcelImport) return;
+      let addedPatients = 0, addedItems = 0;
+      for (const r of pendingExcelImport) {
+        if (r.category && !state.categories.includes(r.category)) state.categories.push(r.category);
+        if (r.reserve && !state.reserves.includes(r.reserve)) state.reserves.push(r.reserve);
+        let patient = null;
+        if (r.lastName || r.firstName) {
+          const roomObj = r.room ? ensureRoomExists(r.room) : null;
+          patient = state.patients.find(p => p.lastName.toLowerCase() === r.lastName.toLowerCase() && p.firstName.toLowerCase() === r.firstName.toLowerCase());
+          if (!patient) {
+            patient = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), lastName: r.lastName || 'Inconnu', firstName: r.firstName || '', roomId: roomObj ? roomObj.id : '', status: r.patientStatus, notes: '' };
+            state.patients.push(patient);
+            addedPatients++;
+          } else {
+            patient.status = r.patientStatus;
+            if (roomObj) patient.roomId = roomObj.id;
+          }
+        }
+        if (r.model) {
+          state.items.push({
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            model: r.model, category: r.category, reserve: r.reserve,
+            size: r.size, ref: r.ref, serial: r.serial, notes: r.notes,
+            status: patient ? 'attribue' : r.itemStatus,
+            patientId: patient ? patient.id : null
+          });
+          addedItems++;
+        }
+      }
+      pendingExcelImport = null;
+      saveState();
+      render();
+      toast(`Importé : ${addedPatients} patient(s), ${addedItems} matériel(s)`);
+    }
+
+    /* ==================== MODALES & AUTOCOMPLETE CHAMBRES / PATIENTS ==================== */
+    function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBackdrop').classList.add('open'); }
     function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
     document.getElementById('modalBackdrop').onclick = e => { if (e.target.id === 'modalBackdrop') closeModal(); };
 
-    window.removeCat = idx => { state.categories.splice(idx, 1); saveState(); render(); };
-    window.removeRes = idx => { state.reserves.splice(idx, 1); saveState(); render(); };
+    function attachAutocomplete(inputEl, listEl, getMatches, onSelect, onClear) {
+      let activeIdx = -1;
+      const renderList = () => {
+        const matches = getMatches(inputEl.value.trim().toLowerCase());
+        if (!matches.length) { listEl.style.display = 'none'; return; }
+        activeIdx = 0;
+        listEl.innerHTML = matches.map((m, i) => `<div class="autocomplete-item ${i === 0 ? 'active' : ''}" data-idx="${i}">${esc(m.label)}</div>`).join('');
+        listEl.style.display = 'block';
+        listEl.querySelectorAll('.autocomplete-item').forEach(el => {
+          el.onmousedown = ev => {
+            ev.preventDefault();
+            const chosen = matches[Number(el.dataset.idx)];
+            inputEl.value = chosen.label;
+            listEl.style.display = 'none';
+            onSelect(chosen);
+          };
+        });
+      };
+      inputEl.addEventListener('focus', renderList);
+      inputEl.addEventListener('input', () => { if (onClear) onClear(); renderList(); });
+      inputEl.addEventListener('blur', () => setTimeout(() => { listEl.style.display = 'none'; }, 150));
+      inputEl.addEventListener('keydown', e => {
+        const items = listEl.querySelectorAll('.autocomplete-item');
+        if (!items.length || listEl.style.display === 'none') return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(items.length - 1, activeIdx + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(0, activeIdx - 1); }
+        else if (e.key === 'Enter') { e.preventDefault(); items[activeIdx]?.dispatchEvent(new MouseEvent('mousedown')); return; }
+        items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      });
+    }
+
+    window.removeCat = i => { state.categories.splice(i, 1); saveState(); render(); };
+    window.removeRes = i => { state.reserves.splice(i, 1); saveState(); render(); };
     window.setTaskFilter = f => { taskFilter = f; render(); };
-
-    window.duplicateItem = id => {
-      const src = state.items.find(x => x.id === id);
-      if (!src) return;
-      state.items.push({ ...src, id: 'm_' + Date.now() + Math.floor(Math.random()*99), status: 'dispo', patientId: null, serial: '' });
-      saveState(); render(); toast('Exemplaire dupliqué en dispo');
-    };
-
-    window.markItemDispo = id => {
-      const it = state.items.find(x => x.id === id);
-      if (!it) return;
-      it.status = 'dispo'; it.patientId = null;
-      saveState(); render(); toast('Remis disponible');
-    };
+    window.duplicateItem = id => { const s = state.items.find(x => x.id === id); if (!s) return; state.items.push({ ...s, id: 'm_' + Date.now(), status: 'dispo', patientId: null, serial: '' }); saveState(); render(); toast('Exemplaire dupliqué'); };
+    window.markItemDispo = id => { const it = state.items.find(x => x.id === id); if (!it) return; it.status = 'dispo'; it.patientId = null; saveState(); render(); toast('Remis disponible'); };
 
     window.openItemModal = id => {
       const it = state.items.find(x => x.id === id) || { model: '', category: state.categories[0] || '', reserve: state.reserves[0] || '', size: '', ref: '', serial: '', notes: '', status: 'dispo', patientId: null };
       openModal(`
         <h3>${id ? 'Modifier le matériel' : 'Nouveau matériel'}</h3>
-        <div class="field"><label>Modèle / Nom</label><input id="fModel" value="${esc(it.model)}" placeholder="Ex. Coussin Roho" /></div>
+        <div class="field"><label>Modèle / Nom</label><input id="fModel" value="${esc(it.model)}" /></div>
         <div class="grid-2">
           <div class="field"><label>Catégorie</label><select id="fCat">${state.categories.map(c => `<option ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
           <div class="field"><label>Réserve</label><select id="fRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
         </div>
         <div class="grid-3">
-          <div class="field"><label>Taille (opt.)</label><input id="fSize" value="${esc(it.size || '')}" /></div>
-          <div class="field"><label>Référence (opt.)</label><input id="fRef" value="${esc(it.ref || '')}" /></div>
-          <div class="field"><label>N° série (opt.)</label><input id="fSerial" value="${esc(it.serial || '')}" /></div>
+          <div class="field"><label>Taille</label><input id="fSize" value="${esc(it.size || '')}" /></div>
+          <div class="field"><label>Référence</label><input id="fRef" value="${esc(it.ref || '')}" /></div>
+          <div class="field"><label>N° série</label><input id="fSerial" value="${esc(it.serial || '')}" /></div>
         </div>
-        <div class="field"><label>Notes libres</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div>
+        <div class="field"><label>Notes</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div>
         <div class="row-between">
           ${id ? `<button class="danger" onclick="deleteItem('${id}')">Supprimer</button>` : '<span></span>'}
           <div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveItemBtn">Enregistrer</button></div>
@@ -829,25 +957,14 @@
       document.getElementById('saveItemBtn').onclick = () => {
         const model = document.getElementById('fModel').value.trim();
         if (!model) return toast('Modèle requis');
-        const payload = {
-          id: id || 'm_' + Date.now(),
-          model,
-          category: document.getElementById('fCat').value,
-          reserve: document.getElementById('fRes').value,
-          size: document.getElementById('fSize').value.trim(),
-          ref: document.getElementById('fRef').value.trim(),
-          serial: document.getElementById('fSerial').value.trim(),
-          notes: document.getElementById('fNotes').value.trim(),
-          status: it.status || 'dispo',
-          patientId: it.patientId || null
-        };
+        const payload = { id: id || 'm_' + Date.now(), model, category: document.getElementById('fCat').value, reserve: document.getElementById('fRes').value, size: document.getElementById('fSize').value.trim(), ref: document.getElementById('fRef').value.trim(), serial: document.getElementById('fSerial').value.trim(), notes: document.getElementById('fNotes').value.trim(), status: it.status || 'dispo', patientId: it.patientId || null };
         if (id) state.items = state.items.map(x => x.id === id ? payload : x);
         else state.items.push(payload);
         saveState(); closeModal(); render(); toast('Matériel enregistré');
       };
     };
 
-    window.deleteItem = id => { state.items = state.items.filter(x => x.id !== id); saveState(); closeModal(); render(); toast('Matériel supprimé'); };
+    window.deleteItem = id => { state.items = state.items.filter(x => x.id !== id); saveState(); closeModal(); render(); toast('Supprimé'); };
 
     window.openAssignModal = itemId => {
       const it = state.items.find(x => x.id === itemId);
@@ -855,32 +972,22 @@
         <h3>Attribuer : ${esc(it.model)}</h3>
         <div class="field autocomplete-box">
           <label>Rechercher un patient (nom ou chambre)</label>
-          <input id="assignSearch" placeholder="Taper un nom ou n° chambre..." autocomplete="off" />
+          <input id="assignSearch" placeholder="Taper nom ou n° chambre..." autocomplete="off" />
           <div class="autocomplete-list" id="assignList" style="display:none;"></div>
         </div>
-        <div class="row" style="justify-content:flex-end;">
-          <button onclick="closeModal()">Annuler</button>
-          <button class="primary" id="confirmAssign">Attribuer</button>
-        </div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmAssign">Attribuer</button></div>
       `);
       let selId = '';
-      const input = document.getElementById('assignSearch');
-      const list = document.getElementById('assignList');
-      const show = () => {
-        const q = input.value.trim().toLowerCase();
-        const matches = state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 12);
-        if (!matches.length) { list.style.display = 'none'; return; }
-        list.innerHTML = matches.map(p => `<div class="autocomplete-item" data-id="${p.id}">${esc(patientDisplay(p))}</div>`).join('');
-        list.style.display = 'block';
-        list.querySelectorAll('.autocomplete-item').forEach(el => {
-          el.onclick = () => { selId = el.dataset.id; input.value = el.textContent; list.style.display = 'none'; };
-        });
-      };
-      input.onfocus = show; input.oninput = () => { selId = ''; show(); };
+      attachAutocomplete(
+        document.getElementById('assignSearch'),
+        document.getElementById('assignList'),
+        q => state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 15).map(p => ({ id: p.id, label: patientDisplay(p) })),
+        chosen => { selId = chosen.id; },
+        () => { selId = ''; }
+      );
       document.getElementById('confirmAssign').onclick = () => {
-        if (!selId) return toast('Sélectionnez un patient');
-        it.status = 'attribue'; it.patientId = selId;
-        saveState(); closeModal(); render(); toast('Matériel attribué');
+        if (!selId) return toast('Sélectionnez un patient dans la liste');
+        it.status = 'attribue'; it.patientId = selId; saveState(); closeModal(); render(); toast('Attribué');
       };
     };
 
@@ -889,21 +996,20 @@
       openModal(`
         <h3>Retour au stock : ${esc(it.model)}</h3>
         <div class="field"><label>État au retour</label><select id="retState"><option value="dispo">Disponible</option><option value="hs">HS / À réparer</option></select></div>
-        <div class="field"><label>Réserve de retour</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
-        <div class="field"><label>Notes (optionnel)</label><input id="retNotes" value="${esc(it.notes || '')}" placeholder="Ex. frein abîmé..." /></div>
-        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Valider le retour</button></div>
+        <div class="field"><label>Réserve</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+        <div class="field"><label>Notes</label><input id="retNotes" value="${esc(it.notes || '')}" /></div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Valider</button></div>
       `);
       document.getElementById('confirmRet').onclick = () => {
-        it.status = document.getElementById('retState').value;
-        it.reserve = document.getElementById('retRes').value;
-        it.notes = document.getElementById('retNotes').value.trim();
-        it.patientId = null;
+        it.status = document.getElementById('retState').value; it.reserve = document.getElementById('retRes').value;
+        it.notes = document.getElementById('retNotes').value.trim(); it.patientId = null;
         saveState(); closeModal(); render(); toast('Retour enregistré');
       };
     };
 
     window.openPatientModal = id => {
-      const p = state.patients.find(x => x.id === id) || { lastName: '', firstName: '', roomId: state.rooms[0]?.id || '', status: 'EHPAD', notes: '' };
+      const p = state.patients.find(x => x.id === id) || { lastName: '', firstName: '', roomId: '', status: 'EHPAD', notes: '' };
+      const initRoom = getRoom(p.roomId);
       openModal(`
         <h3>${id ? 'Modifier le patient' : 'Nouveau patient'}</h3>
         <div class="grid-2">
@@ -911,8 +1017,12 @@
           <div class="field"><label>Prénom</label><input id="pFirst" value="${esc(p.firstName)}" /></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label>Chambre (repère visuel)</label><select id="pRoom">${state.rooms.map(r => `<option value="${r.id}" ${p.roomId === r.id ? 'selected' : ''}>Ch. ${esc(r.number)} (Ét. ${r.floor})</option>`).join('')}</select></div>
-          <div class="field"><label>Statut</label><select id="pStatus"><option ${p.status === 'EHPAD' ? 'selected' : ''}>EHPAD</option><option ${p.status === 'Retour domicile' ? 'selected' : ''}>Retour domicile</option><option ${p.status === 'Sorti' ? 'selected' : ''}>Sorti</option></select></div>
+          <div class="field autocomplete-box">
+            <label>Chambre (recherche par n°, ex. 101 A)</label>
+            <input id="pRoomSearch" value="${initRoom ? esc(roomDisplay(initRoom)) : ''}" placeholder="Taper n° chambre..." autocomplete="off" />
+            <div class="autocomplete-list" id="pRoomList" style="display:none;"></div>
+          </div>
+          <div class="field"><label>Statut</label><select id="pStatus">${PATIENT_STATUSES.map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>Notes</label><input id="pNotes" value="${esc(p.notes || '')}" /></div>
         <div class="row-between">
@@ -920,11 +1030,24 @@
           <div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveP">Enregistrer</button></div>
         </div>
       `);
+      let selRoomId = p.roomId || '';
+      const roomInp = document.getElementById('pRoomSearch');
+      attachAutocomplete(
+        roomInp,
+        document.getElementById('pRoomList'),
+        q => state.rooms.filter(r => roomDisplay(r).toLowerCase().includes(q)).slice(0, 20).map(r => ({ id: r.id, label: roomDisplay(r) })),
+        chosen => { selRoomId = chosen.id; },
+        () => { selRoomId = ''; }
+      );
       document.getElementById('saveP').onclick = () => {
         const lastName = document.getElementById('pLast').value.trim();
         const firstName = document.getElementById('pFirst').value.trim();
         if (!lastName || !firstName) return toast('Nom et prénom requis');
-        const payload = { id: id || 'p_' + Date.now(), lastName, firstName, roomId: document.getElementById('pRoom').value, status: document.getElementById('pStatus').value, notes: document.getElementById('pNotes').value.trim() };
+        if (!selRoomId && roomInp.value.trim()) {
+          const created = ensureRoomExists(roomInp.value.trim());
+          if (created) selRoomId = created.id;
+        }
+        const payload = { id: id || 'p_' + Date.now(), lastName, firstName, roomId: selRoomId, status: document.getElementById('pStatus').value, notes: document.getElementById('pNotes').value.trim() };
         if (id) state.patients = state.patients.map(x => x.id === id ? payload : x);
         else state.patients.push(payload);
         saveState(); closeModal(); render(); toast('Patient enregistré');
@@ -938,8 +1061,8 @@
     };
 
     window.openTaskModal = (itemId = '', patientId = '') => {
-      let selectedPatientId = patientId || '';
-      const initP = getPatient(selectedPatientId);
+      let selPatId = patientId || '';
+      const initP = getPatient(selPatId);
       const initItem = state.items.find(x => x.id === itemId);
       openModal(`
         <h3>Nouvelle tâche / rappel</h3>
@@ -952,30 +1075,21 @@
           </div>
           <div class="autocomplete-list" id="tPatientList" style="display:none;"></div>
         </div>
-        <div class="row" style="justify-content:flex-end;">
-          <button onclick="closeModal()">Annuler</button>
-          <button class="primary" id="saveTask">Ajouter</button>
-        </div>
+        <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveTask">Ajouter</button></div>
       `);
-      const input = document.getElementById('tPatientSearch');
-      const list = document.getElementById('tPatientList');
-      const show = () => {
-        const q = input.value.trim().toLowerCase();
-        const matches = state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 12);
-        if (!matches.length) { list.style.display = 'none'; return; }
-        list.innerHTML = matches.map(p => `<div class="autocomplete-item" data-id="${p.id}">${esc(patientDisplay(p))}</div>`).join('');
-        list.style.display = 'block';
-        list.querySelectorAll('.autocomplete-item').forEach(el => {
-          el.onclick = () => { selectedPatientId = el.dataset.id; input.value = el.textContent; list.style.display = 'none'; };
-        });
-      };
-      input.onfocus = show;
-      input.oninput = () => { selectedPatientId = ''; show(); };
-      document.getElementById('tClearPatient').onclick = () => { selectedPatientId = ''; input.value = ''; list.style.display = 'none'; };
+      const patInp = document.getElementById('tPatientSearch');
+      attachAutocomplete(
+        patInp,
+        document.getElementById('tPatientList'),
+        q => state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 15).map(p => ({ id: p.id, label: patientDisplay(p) })),
+        chosen => { selPatId = chosen.id; },
+        () => { selPatId = ''; }
+      );
+      document.getElementById('tClearPatient').onclick = () => { selPatId = ''; patInp.value = ''; };
       document.getElementById('saveTask').onclick = () => {
         const text = document.getElementById('tText').value.trim();
         if (!text) return toast('Texte requis');
-        state.tasks.unshift({ id: 't_' + Date.now(), text, patientId: selectedPatientId || null, itemId: itemId || null, done: false });
+        state.tasks.unshift({ id: 't_' + Date.now(), text, patientId: selPatId || null, itemId: itemId || null, done: false });
         saveState(); closeModal(); render(); toast('Tâche ajoutée');
       };
     };
@@ -984,17 +1098,14 @@
     window.deleteTask = id => { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); render(); };
     window.resetTensionYear = year => { delete state.tensionLog[year]; saveState(); render(); toast(`Bilan ${year} réinitialisé`); };
 
-    document.querySelectorAll('nav.bottom button').forEach(b => {
-      b.onclick = () => { currentTab = b.dataset.tab; render(); };
-    });
+    document.querySelectorAll('nav.bottom button').forEach(b => { b.onclick = () => { currentTab = b.dataset.tab; render(); }; });
     document.getElementById('btnHeaderTask').onclick = () => openTaskModal('', '');
 
-    render();
     if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+
+    render();
   </script>
 </body>
 </html>

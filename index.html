@@ -56,6 +56,9 @@
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
       --header-bg: rgba(22, 32, 31, 0.96);
     }
+    html, body {
+      overscroll-behavior-y: none;
+    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
@@ -185,6 +188,7 @@
     .modal {
       width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto;
       background: var(--surface); border-radius: 18px 18px 0 0; padding: 18px;
+      overscroll-behavior: contain;
     }
     .toast {
       position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
@@ -232,12 +236,12 @@
     const APP_VERSION = '2.1';
     const STORAGE_KEY = 'ergostock_data_v3';
     const PREFS_KEY = 'ergostock_prefs_v1';
+    const INSTALL_REMIND_EVERY = 5;
     const TENSION_THRESHOLD = 0.75;
     const PATIENT_STATUSES = ['EHPAD', 'USLD', 'Retour domicile', 'Sorti'];
 
     const DEFAULT_PREFS = {
       theme: 'auto', // 'light' | 'dark' | 'auto'
-      installRemindEvery: 5, // toutes les X ouvertures après "Plus tard"
       openCount: 0,
       lastDismissedOpenCount: null
     };
@@ -264,7 +268,8 @@
         { id: 'm5', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
       ],
       tasks: [{ id: 't1', text: 'Régler le repose-pieds du fauteuil', patientId: 'p3', itemId: 'm4', done: false }],
-      tensionLog: { '2026': { 'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-12-20' } } }
+      tensionLog: { '2026': { 'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-12-20' } } },
+      hsLog: { 'Déambulateur||Déambulateur 2 roues': 1 }
     };
 
     let prefs = loadPrefs();
@@ -282,7 +287,6 @@
     let lastImportMessage = null;
 
     let deferredInstallPrompt = null;
-    let swRegistration = null;
     let waitingWorker = null;
 
     function loadPrefs() {
@@ -310,8 +314,7 @@
       if (isStandalone()) return false;
       if (!deferredInstallPrompt && !isIOS()) return false;
       if (prefs.lastDismissedOpenCount === null) return true;
-      const every = Math.max(1, Number(prefs.installRemindEvery) || 5);
-      return (prefs.openCount - prefs.lastDismissedOpenCount) >= every;
+      return (prefs.openCount - prefs.lastDismissedOpenCount) >= INSTALL_REMIND_EVERY;
     }
 
     function renderInstallBanner() {
@@ -333,7 +336,7 @@
       prefs.lastDismissedOpenCount = prefs.openCount;
       savePrefs();
       renderInstallBanner();
-      toast(`Rappel prévu dans ${prefs.installRemindEvery} ouverture(s).`);
+      toast(`Rappel prévu dans ${INSTALL_REMIND_EVERY} ouvertures.`);
     };
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -432,21 +435,17 @@
       draw();
     };
 
-    function checkForUpdateManual() {
-      if (!swRegistration) return toast('Vérification non disponible en local.');
-      toast('Vérification...');
-      swRegistration.update().then(() => {
-        if (swRegistration.waiting) { waitingWorker = swRegistration.waiting; showUpdateBanner(); openUpdateAssistant(); }
-        else toast(`Déjà à jour (v${APP_VERSION}).`);
-      }).catch(() => toast('Vérification impossible.'));
-    }
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ergostock_data_v2') || localStorage.getItem('ergostock_v1');
         if (!raw) return structuredClone(DEFAULT_DATA);
         const p = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_DATA), ...p, tensionLog: p.tensionLog || {} };
+        return {
+          ...structuredClone(DEFAULT_DATA),
+          ...p,
+          tensionLog: p.tensionLog || {},
+          hsLog: p.hsLog || {}
+        };
       } catch { return structuredClone(DEFAULT_DATA); }
     }
 
@@ -461,6 +460,12 @@
           );
         }
       }
+    }
+
+    function recordHsEvent(item) {
+      if (!item) return;
+      const key = `${item.category || 'Divers'}||${item.model || 'Article'}`;
+      state.hsLog[key] = (state.hsLog[key] || 0) + 1;
     }
 
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncTensionLog(); }
@@ -671,9 +676,17 @@
       const groups = groupItems();
       const total = state.items.length, dispo = state.items.filter(i => i.status === 'dispo').length, occ = state.items.filter(i => i.status === 'attribue').length, hs = state.items.filter(i => i.status === 'hs').length;
       const usldCount = state.patients.filter(p => p.status === 'USLD').length, homeCount = state.patients.filter(p => p.status === 'Retour domicile').length;
+
+      const criticalGroups = groups.filter(g => g.total > 0 && ((g.assigned / g.total) >= TENSION_THRESHOLD || g.available === 0));
+
       const years = Array.from(new Set([String(new Date().getFullYear()), ...Object.keys(state.tensionLog)])).sort().reverse();
       if (!years.includes(statsYear)) statsYear = years[0];
       const tensionRows = Object.entries(state.tensionLog[statsYear] || {}).map(([key, v]) => { const [cat, model] = key.split('||'); return { key, cat, model, count: v.count || 0 }; }).sort((a, b) => b.count - a.count);
+
+      const thrownRows = Object.entries(state.hsLog || {})
+        .map(([key, count]) => { const [cat, model] = key.split('||'); return { key, cat, model, count: count || 0 }; })
+        .filter(r => r.count > 0)
+        .sort((a, b) => b.count - a.count);
 
       app.innerHTML = `
         <div class="kpi-grid">
@@ -683,19 +696,25 @@
           <div class="kpi"><div class="kpi-val" style="color:var(--danger);">${hs}</div><div class="kpi-lbl">HS / Panne</div></div>
         </div>
         <div class="card">
-          <div class="row-between"><strong>Occupation à l'instant T</strong><div class="row"><span class="pill warn">${usldCount} USLD</span><span class="pill info">${homeCount} Domicile</span></div></div>
-          ${groups.map(g => {
-            const pct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
-            const cls = pct >= 90 || g.available === 0 ? 'danger' : pct >= 75 ? 'warn' : '';
-            return `<div style="margin-top:10px;"><div class="row-between"><span style="font-size:14px;font-weight:600;">${esc(g.model)}</span><span class="subtitle">${g.assigned}/${g.total} (${pct}%)</span></div><div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div></div>`;
-          }).join('')}
+          <div class="row-between"><strong>Occupation critique à l'instant T</strong><div class="row"><span class="pill warn">${usldCount} USLD</span><span class="pill info">${homeCount} Domicile</span></div></div>
+          <div class="subtitle" style="margin-top:4px;">Uniquement les références à ≥ 75 % occupé ou 0 disponible.</div>
+          ${criticalGroups.length ? criticalGroups.map(g => {
+            const pct = Math.round((g.assigned / g.total) * 100);
+            const cls = pct >= 90 || g.available === 0 ? 'danger' : 'warn';
+            return `<div style="margin-top:10px;"><div class="row-between"><span style="font-size:14px;font-weight:600;">${esc(g.model)}</span><span class="subtitle">${g.assigned}/${g.total} (${pct}%) • ${g.available} dispo</span></div><div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div></div>`;
+          }).join('') : `<div class="empty">Aucune référence en situation critique.</div>`}
         </div>
         <div class="card">
           <div class="row-between" style="margin-bottom:6px;">
             <div><strong>Bilan annuel des tensions</strong><div class="subtitle">Jours avec ≥ 75% occupé ou 0 dispo</div></div>
-            <div class="row"><select id="statsYearSelect" style="width:auto;">${years.map(y => `<option value="${y}" ${statsYear === y ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="small danger" onclick="resetTensionYear('${statsYear}')">RAZ ${statsYear}</button></div>
+            <select id="statsYearSelect" style="width:auto;">${years.map(y => `<option value="${y}" ${statsYear === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
           </div>
           ${tensionRows.length ? tensionRows.map(r => `<div class="row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--surface-2);"><div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}</div></div><div class="row"><span class="pill neutral">${r.count} j</span><span class="pill ${r.count >= 5 ? 'danger' : r.count >= 2 ? 'warn' : 'neutral'}">${r.count >= 5 ? 'Priorité achat' : r.count >= 2 ? 'À surveiller' : 'Ponctuel'}</span></div></div>`).join('') : `<div class="empty">Aucune tension enregistrée sur ${statsYear}.</div>`}
+        </div>
+        <div class="card">
+          <strong>Articles les plus souvent HS / jetés</strong>
+          <div class="subtitle" style="margin-bottom:6px;">Cumul des passages en HS ou retours en panne</div>
+          ${thrownRows.length ? thrownRows.map(r => `<div class="row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--surface-2);"><div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}</div></div><span class="pill danger">${r.count} fois</span></div>`).join('') : `<div class="empty">Aucun historique HS enregistré.</div>`}
         </div>
       `;
       document.getElementById('statsYearSelect').onchange = e => { statsYear = e.target.value; renderStats(app); };
@@ -710,21 +729,44 @@
       app.innerHTML = `
         <div class="card">
           <div class="row-between">
-            <div><strong>1. Application, thème & mises à jour (v${APP_VERSION})</strong><div class="subtitle">${isStandalone() ? 'Installée sur cet appareil' : `Ouverture #${prefs.openCount} • Rappel install tous les ${prefs.installRemindEvery}x`}</div></div>
-            <div class="row">
-              ${isStandalone() ? '' : `<button class="primary small" id="btnInstallApp">Installer l'appli</button>`}
-              <button class="small" id="btnCheckUpdate">Vérifier les MAJ</button>
-            </div>
+            <div><strong>1. Thème & installation (v${APP_VERSION})</strong><div class="subtitle">${isStandalone() ? 'Installée sur cet appareil' : `Ouverture #${prefs.openCount} • Rappel auto tous les ${INSTALL_REMIND_EVERY} ouvertures`}</div></div>
+            ${isStandalone() ? '' : `<button class="primary small" id="btnInstallApp">Installer l'appli</button>`}
           </div>
-          <div class="grid-2" style="margin-top:10px;">
-            <div class="field"><label>Thème</label><select id="prefTheme"><option value="auto" ${prefs.theme === 'auto' ? 'selected' : ''}>Auto (système)</option><option value="light" ${prefs.theme === 'light' ? 'selected' : ''}>Clair</option><option value="dark" ${prefs.theme === 'dark' ? 'selected' : ''}>Sombre</option></select></div>
-            <div class="field"><label>Re-proposer l'install après "Plus tard" (toutes les X ouvertures)</label><input type="number" id="prefRemindEvery" min="1" max="50" value="${prefs.installRemindEvery}" /></div>
+          <div class="field" style="margin-top:10px;max-width:280px;">
+            <label>Apparence</label>
+            <select id="prefTheme"><option value="auto" ${prefs.theme === 'auto' ? 'selected' : ''}>Auto (système)</option><option value="light" ${prefs.theme === 'light' ? 'selected' : ''}>Clair</option><option value="dark" ${prefs.theme === 'dark' ? 'selected' : ''}>Sombre</option></select>
           </div>
         </div>
 
         <div class="card">
-          <strong>2. Sauvegarde & import (JSON + Excel / CSV)</strong>
-          <div class="row" style="margin-top:8px;">
+          <strong>2. Chambres & étages (${state.rooms.length} chambres • ${state.floors} étages)</strong>
+          <div class="grid-3" style="margin-top:8px;">
+            <div class="field"><label>Nb étages</label><input type="number" id="genFloors" min="1" max="20" value="${state.floors}" /></div>
+            <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="200" value="100" /></div>
+            <div class="field"><label>Type</label><select id="genDouble"><option value="single">Simple (101)</option><option value="double">Double A & B (101 A / 101 B)</option></select></div>
+          </div>
+          <button class="primary small" id="btnGenRooms">Générer les chambres</button>
+          <div class="row" style="margin-top:10px;"><input id="doubleRoomInput" placeholder="Double A/B (ex. 101)" style="max-width:240px;" /><button class="small" id="btnMakeDouble">Passer en A / B</button></div>
+        </div>
+
+        <div class="card">
+          <strong>3. Réserves</strong>
+          <div class="row" style="margin-top:8px;"><input id="newResInput" placeholder="Nouvelle réserve (ex. Réserve USLD)" style="flex:1;" /><button class="primary small" id="btnAddRes">+</button></div>
+          <div class="chip-list">${state.reserves.map((r, i) => `<span class="chip">${esc(r)} <button onclick="removeRes(${i})">×</button></span>`).join('')}</div>
+        </div>
+
+        <div class="card">
+          <strong>4. Catégories</strong>
+          <div class="row" style="margin-top:8px;"><input id="newCatInput" placeholder="Nouvelle catégorie (ex. Verticalisateur)" style="flex:1;" /><button class="primary small" id="btnAddCat">+</button></div>
+          <div class="chip-list">${state.categories.map((c, i) => `<span class="chip">${esc(c)} <button onclick="removeCat(${i})">×</button></span>`).join('')}</div>
+        </div>
+
+        <div class="card">
+          <strong>5. Sauvegarde & import</strong>
+          <div class="subtitle" style="margin-top:4px;"><strong>Exporter JSON :</strong> télécharge une copie complète de vos données sur l'appareil.</div>
+          <div class="subtitle"><strong>Importer JSON :</strong> restaure une sauvegarde JSON (remplace les données actuelles).</div>
+          <div class="subtitle" style="margin-bottom:10px;"><strong>Importer Excel / CSV :</strong> ajoute ou met à jour des patients, chambres et matériels depuis un tableur.</div>
+          <div class="row">
             <button class="primary" id="btnExport">Exporter JSON</button>
             <button id="btnImportJson">Importer JSON</button>
             <button class="primary" id="btnPickExcel">Importer Excel / CSV</button>
@@ -737,26 +779,7 @@
         </div>
 
         <div class="card">
-          <strong>3. Chambres & étages (${state.rooms.length} chambres • ${state.floors} étages)</strong>
-          <div class="grid-3" style="margin-top:8px;">
-            <div class="field"><label>Nb étages</label><input type="number" id="genFloors" min="1" max="20" value="${state.floors}" /></div>
-            <div class="field"><label>Chambres / étage</label><input type="number" id="genPerFloor" min="1" max="200" value="100" /></div>
-            <div class="field"><label>Type</label><select id="genDouble"><option value="single">Simple (101)</option><option value="double">Double A & B (101 A / 101 B)</option></select></div>
-          </div>
-          <button class="primary small" id="btnGenRooms">Générer les chambres</button>
-          <div class="row" style="margin-top:10px;"><input id="doubleRoomInput" placeholder="Double A/B (ex. 101)" style="max-width:240px;" /><button class="small" id="btnMakeDouble">Passer en A / B</button></div>
-        </div>
-
-        <div class="card">
-          <strong>4. Catégories & réserves</strong>
-          <div class="grid-2" style="margin-top:8px;">
-            <div><label>Catégories</label><div class="row"><input id="newCatInput" placeholder="Nouvelle..." style="flex:1;" /><button class="primary small" id="btnAddCat">+</button></div><div class="chip-list">${state.categories.map((c, i) => `<span class="chip">${esc(c)} <button onclick="removeCat(${i})">×</button></span>`).join('')}</div></div>
-            <div><label>Réserves</label><div class="row"><input id="newResInput" placeholder="Nouvelle..." style="flex:1;" /><button class="primary small" id="btnAddRes">+</button></div><div class="chip-list">${state.reserves.map((r, i) => `<span class="chip">${esc(r)} <button onclick="removeRes(${i})">×</button></span>`).join('')}</div></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <strong>5. Bug ou idée (WhatsApp)</strong>
+          <strong>6. Bug ou idée (WhatsApp)</strong>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label>Type</label><select id="fbType"><option>Bug</option><option>Amélioration</option></select></div>
             <div class="field"><label>Écran</label><select id="fbScreen"><option>Matériel</option><option>Patients</option><option>Tâches</option><option>Stats</option><option>Réglages</option></select></div>
@@ -764,17 +787,10 @@
           <div class="field"><textarea id="fbText" rows="2" placeholder="Décris le souci ou l'idée..."></textarea></div>
           <button class="primary small" id="btnCopyFeedback">Copier pour WhatsApp</button>
         </div>
-
-        <div class="card">
-          <strong>6. Zone sensible</strong>
-          <button class="danger small" id="btnResetDemo" style="margin-top:6px;">Réinitialiser la démo</button>
-        </div>
       `;
 
       document.getElementById('btnInstallApp')?.addEventListener('click', triggerInstallFlow);
-      document.getElementById('btnCheckUpdate').onclick = checkForUpdateManual;
       document.getElementById('prefTheme').onchange = e => { prefs.theme = e.target.value; savePrefs(); applyTheme(); };
-      document.getElementById('prefRemindEvery').onchange = e => { prefs.installRemindEvery = Math.max(1, parseInt(e.target.value, 10) || 5); savePrefs(); toast('Fréquence enregistrée'); };
 
       document.getElementById('btnCopyFeedback').onclick = async () => {
         const txt = document.getElementById('fbText').value.trim();
@@ -802,7 +818,7 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
-            state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {} };
+            state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {}, hsLog: parsed.hsLog || {} };
             saveState();
             lastImportMessage = { ok: true, title: 'Import JSON terminé', detail: `${state.items.length} matériel(s), ${state.patients.length} patient(s), ${state.rooms.length} chambre(s) restaurés.` };
             render(); toast('Import JSON réussi !');
@@ -812,12 +828,6 @@
           }
         };
         reader.readAsText(file);
-      };
-      document.getElementById('btnResetDemo').onclick = () => {
-        if (!confirm('Réinitialiser la démo ?')) return;
-        state = structuredClone(DEFAULT_DATA);
-        lastImportMessage = { ok: true, title: 'Démo restaurée', detail: 'Données d\'exemple remises en place.' };
-        saveState(); render();
       };
       document.getElementById('btnAddCat').onclick = () => { const v = document.getElementById('newCatInput').value.trim(); if (v && !state.categories.includes(v)) { state.categories.push(v); saveState(); render(); } };
       document.getElementById('btnAddRes').onclick = () => { const v = document.getElementById('newResInput').value.trim(); if (v && !state.reserves.includes(v)) { state.reserves.push(v); saveState(); render(); } };
@@ -892,7 +902,11 @@
             if (!patient) { patient = { id: 'p_' + Date.now() + Math.random().toString(36).slice(2, 5), lastName: r.lastName || 'Inconnu', firstName: r.firstName || '', roomId: roomObj ? roomObj.id : '', status: r.patientStatus, notes: '' }; state.patients.push(patient); pCount++; }
             else { patient.status = r.patientStatus; if (roomObj) patient.roomId = roomObj.id; }
           }
-          if (r.model) { state.items.push({ id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), model: r.model, category: r.category, reserve: r.reserve, size: r.size, ref: r.ref, serial: r.serial, notes: r.notes, status: patient ? 'attribue' : r.itemStatus, patientId: patient ? patient.id : null }); mCount++; }
+          if (r.model) {
+            const newItem = { id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), model: r.model, category: r.category, reserve: r.reserve, size: r.size, ref: r.ref, serial: r.serial, notes: r.notes, status: patient ? 'attribue' : r.itemStatus, patientId: patient ? patient.id : null };
+            if (newItem.status === 'hs') recordHsEvent(newItem);
+            state.items.push(newItem); mCount++;
+          }
         }
         pendingExcelImport = null;
         lastImportMessage = { ok: true, title: 'Import Excel terminé', detail: `${pCount} patient(s) et ${mCount} matériel(s) ajoutés.` };
@@ -935,7 +949,12 @@
         saveState(); closeModal(); render();
       };
     };
-    window.deleteItem = id => { state.items = state.items.filter(x => x.id !== id); saveState(); closeModal(); render(); };
+    window.deleteItem = id => {
+      const it = state.items.find(x => x.id === id);
+      if (it && it.status === 'hs') recordHsEvent(it);
+      state.items = state.items.filter(x => x.id !== id);
+      saveState(); closeModal(); render();
+    };
     window.openAssignModal = itemId => {
       const it = state.items.find(x => x.id === itemId);
       openModal(`<h3>Attribuer : ${esc(it.model)}</h3><div class="field autocomplete-box"><label>Patient</label><input id="assignSearch" autocomplete="off" /><div class="autocomplete-list" id="assignList" style="display:none;"></div></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmAssign">Attribuer</button></div>`);
@@ -945,8 +964,13 @@
     };
     window.openReturnModal = itemId => {
       const it = state.items.find(x => x.id === itemId);
-      openModal(`<h3>Retour : ${esc(it.model)}</h3><div class="field"><label>État</label><select id="retState"><option value="dispo">Disponible</option><option value="hs">HS</option></select></div><div class="field"><label>Réserve</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Valider</button></div>`);
-      document.getElementById('confirmRet').onclick = () => { it.status = document.getElementById('retState').value; it.reserve = document.getElementById('retRes').value; it.patientId = null; saveState(); closeModal(); render(); };
+      openModal(`<h3>Retour : ${esc(it.model)}</h3><div class="field"><label>État</label><select id="retState"><option value="dispo">Disponible</option><option value="hs">HS / Jeté</option></select></div><div class="field"><label>Réserve</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Valider</button></div>`);
+      document.getElementById('confirmRet').onclick = () => {
+        const nextStatus = document.getElementById('retState').value;
+        if (nextStatus === 'hs' && it.status !== 'hs') recordHsEvent(it);
+        it.status = nextStatus; it.reserve = document.getElementById('retRes').value; it.patientId = null;
+        saveState(); closeModal(); render();
+      };
     };
     window.openPatientModal = id => {
       const p = state.patients.find(x => x.id === id) || { lastName: '', firstName: '', roomId: '', status: 'EHPAD', notes: '' };
@@ -973,7 +997,6 @@
     };
     window.toggleTask = id => { const t = state.tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveState(); render(); } };
     window.deleteTask = id => { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); render(); };
-    window.resetTensionYear = year => { delete state.tensionLog[year]; saveState(); render(); };
 
     document.querySelectorAll('nav.bottom button').forEach(b => { b.onclick = () => { currentTab = b.dataset.tab; render(); }; });
     document.getElementById('btnHeaderTask').onclick = () => openTaskModal('', '');
@@ -983,7 +1006,6 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!refreshing) { refreshing = true; window.location.reload(); } });
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then(reg => {
-          swRegistration = reg;
           if (reg.waiting) { waitingWorker = reg.waiting; showUpdateBanner(); }
           reg.addEventListener('updatefound', () => {
             const nw = reg.installing;

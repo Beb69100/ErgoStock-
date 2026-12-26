@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ErgoStock" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>ErgoStock v2.1</title>
+  <title>ErgoStock v2.2</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -56,9 +56,7 @@
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
       --header-bg: rgba(22, 32, 31, 0.96);
     }
-    html, body {
-      overscroll-behavior-y: none;
-    }
+    html, body { overscroll-behavior-y: none; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
@@ -169,6 +167,12 @@
     .step-box.done { background: var(--ok-soft); }
     .confirm-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); font-size: 13px; }
     .confirm-box.err { background: var(--danger-soft); color: var(--danger); }
+    .rgpd-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 12px; font-weight: 700;
+    }
+    .history-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .history-item { font-size: 12px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: var(--surface); border-top: 1px solid var(--border);
@@ -206,7 +210,7 @@
       <div class="brand">
         <div class="brand-icon">ES</div>
         <div>
-          <h1>ErgoStock <span class="ver-tag">v2.1</span></h1>
+          <h1>ErgoStock <span class="ver-tag">v2.2</span></h1>
           <div class="subtitle" id="headerSub">Gestion matériel</div>
         </div>
       </div>
@@ -233,18 +237,14 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = '2.1';
+    const APP_VERSION = '2.2';
     const STORAGE_KEY = 'ergostock_data_v3';
     const PREFS_KEY = 'ergostock_prefs_v1';
     const INSTALL_REMIND_EVERY = 5;
     const TENSION_THRESHOLD = 0.75;
     const PATIENT_STATUSES = ['EHPAD', 'USLD', 'Retour domicile', 'Sorti'];
 
-    const DEFAULT_PREFS = {
-      theme: 'auto', // 'light' | 'dark' | 'auto'
-      openCount: 0,
-      lastDismissedOpenCount: null
-    };
+    const DEFAULT_PREFS = { theme: 'auto', openCount: 0, lastDismissedOpenCount: null };
 
     const DEFAULT_DATA = {
       categories: ['Fauteuil roulant', 'Coussin anti-escarre', 'Déambulateur', 'Lève-malade', 'Attelle / Positionnement', 'Lit / Matelas'],
@@ -261,15 +261,19 @@
         { id: 'p3', lastName: 'Durand', firstName: 'Simone', roomId: 'r_102', status: 'USLD', notes: '' }
       ],
       items: [
-        { id: 'm1', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'dispo', reserve: 'Réserve RDC', patientId: null, size: '42x42', ref: 'RH-42', serial: 'SN-01', notes: '' },
-        { id: 'm2', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p1', size: '42x42', ref: 'RH-42', serial: 'SN-02', notes: '' },
-        { id: 'm3', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p2', size: '42x42', ref: 'RH-42', serial: 'SN-03', notes: 'Emmené à domicile' },
-        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p3', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: '' },
-        { id: 'm5', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé' }
+        { id: 'm1', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'dispo', reserve: 'Réserve RDC', patientId: null, size: '42x42', ref: 'RH-42', serial: 'SN-01', notes: '', purchaseDate: '2024-03-12', lastMaintenance: '2026-09-10', purchasePrice: 380 },
+        { id: 'm2', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p1', size: '42x42', ref: 'RH-42', serial: 'SN-02', notes: '', purchaseDate: '2024-03-12', lastMaintenance: '', purchasePrice: 380 },
+        { id: 'm3', model: 'Coussin Roho', category: 'Coussin anti-escarre', status: 'attribue', reserve: 'Réserve RDC', patientId: 'p2', size: '42x42', ref: 'RH-42', serial: 'SN-03', notes: 'Emmené à domicile', purchaseDate: '2025-01-20', lastMaintenance: '', purchasePrice: 380 },
+        { id: 'm4', model: 'FR Manuel Invacare', category: 'Fauteuil roulant', status: 'attribue', reserve: 'Local Étage 1', patientId: 'p3', size: '45 cm', ref: 'INV-45', serial: 'FR-11', notes: '', purchaseDate: '2023-06-01', lastMaintenance: '2026-10-05', purchasePrice: 650 },
+        { id: 'm5', model: 'Déambulateur 2 roues', category: 'Déambulateur', status: 'hs', reserve: 'Réserve RDC', patientId: null, size: 'Standard', ref: 'DB-02', serial: 'DB-99', notes: 'Frein cassé', purchaseDate: '2022-05-15', lastMaintenance: '', purchasePrice: 95 }
       ],
       tasks: [{ id: 't1', text: 'Régler le repose-pieds du fauteuil', patientId: 'p3', itemId: 'm4', done: false }],
       tensionLog: { '2026': { 'Coussin anti-escarre||Coussin Roho': { count: 4, lastDay: '2026-12-20' } } },
-      hsLog: { 'Déambulateur||Déambulateur 2 roues': 1 }
+      hsLog: { 'Déambulateur||Déambulateur 2 roues': 1 },
+      historyLog: [
+        { id: 'h1', date: '2026-12-20', itemId: 'm2', model: 'Coussin Roho', action: 'Attribution', detail: 'Attribué à MICHU Madeleine' },
+        { id: 'h2', date: '2026-12-18', itemId: 'm5', model: 'Déambulateur 2 roues', action: 'HS / Jeté', detail: 'Frein cassé' }
+      ]
     };
 
     let prefs = loadPrefs();
@@ -285,7 +289,6 @@
     let statsYear = String(new Date().getFullYear());
     let pendingExcelImport = null;
     let lastImportMessage = null;
-
     let deferredInstallPrompt = null;
     let waitingWorker = null;
 
@@ -323,7 +326,7 @@
       el.style.display = 'block';
       el.innerHTML = `
         <div class="banner-inner install">
-          <span><strong>Installer ErgoStock ?</strong> Ajoute l'appli dans ton tiroir d'applis (puis épingle un raccourci sur l'accueil).</span>
+          <span><strong>Installer ErgoStock ?</strong> Ajoute l'appli dans ton tiroir d'applis.</span>
           <div class="row">
             <button class="primary small" onclick="triggerInstallFlow()">Installer</button>
             <button class="small ghost" onclick="dismissInstallPrompt()">Plus tard</button>
@@ -334,60 +337,39 @@
 
     window.dismissInstallPrompt = () => {
       prefs.lastDismissedOpenCount = prefs.openCount;
-      savePrefs();
-      renderInstallBanner();
+      savePrefs(); renderInstallBanner();
       toast(`Rappel prévu dans ${INSTALL_REMIND_EVERY} ouvertures.`);
     };
 
     window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      renderInstallBanner();
+      e.preventDefault(); deferredInstallPrompt = e; renderInstallBanner();
       if (currentTab === 'reglages') renderReglages(document.getElementById('app'));
     });
 
     window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      renderInstallBanner();
-      toast('ErgoStock est installé !');
+      deferredInstallPrompt = null; renderInstallBanner(); toast('ErgoStock est installé !');
     });
 
     function triggerInstallFlow() {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         deferredInstallPrompt.userChoice.finally(() => {
-          deferredInstallPrompt = null;
-          renderInstallBanner();
+          deferredInstallPrompt = null; renderInstallBanner();
           if (currentTab === 'reglages') renderReglages(document.getElementById('app'));
         });
       } else if (isIOS()) {
-        openModal(`
-          <h3>Installer sur iPhone / iPad</h3>
-          <div class="step-box"><strong>1.</strong> Appuie sur <strong>Partager</strong> en bas de Safari.</div>
-          <div class="step-box"><strong>2.</strong> Appuie sur <strong>Sur l'écran d'accueil</strong>.</div>
-          <div class="step-box"><strong>3.</strong> Appuie sur <strong>Ajouter</strong>.</div>
-          <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Compris</button></div>
-        `);
+        openModal(`<h3>Installer sur iPhone / iPad</h3><div class="step-box"><strong>1.</strong> Partager → <strong>2.</strong> Sur l'écran d'accueil → <strong>3.</strong> Ajouter.</div><div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Compris</button></div>`);
       } else if (isStandalone()) {
-        toast('L\'application est déjà installée.');
+        toast('Déjà installée.');
       } else {
-        openModal(`
-          <h3>Installer ErgoStock</h3>
-          <div class="step-box">Sur <strong>Chrome (Android)</strong> : menu <strong>⋮</strong> → <strong>Installer l'application</strong>. Après installation, tu peux glisser l'icône du tiroir vers l'écran d'accueil.</div>
-          <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Fermer</button></div>
-        `);
+        openModal(`<h3>Installer ErgoStock</h3><div class="step-box">Sur Chrome Android : menu <strong>⋮</strong> → <strong>Installer l'application</strong>.</div><div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Fermer</button></div>`);
       }
     }
 
     function showUpdateBanner() {
       const el = document.getElementById('updateBanner');
       el.style.display = 'block';
-      el.innerHTML = `
-        <div class="banner-inner">
-          <span><strong>Nouvelle version disponible !</strong> Sauvegarde et mets à jour en 2 clics.</span>
-          <button class="primary small" onclick="openUpdateAssistant()">Mettre à jour</button>
-        </div>
-      `;
+      el.innerHTML = `<div class="banner-inner"><span><strong>Nouvelle version disponible !</strong></span><button class="primary small" onclick="openUpdateAssistant()">Mettre à jour</button></div>`;
     }
 
     function showPostUpdateBannerIfNeeded() {
@@ -395,41 +377,17 @@
       sessionStorage.removeItem('ergostock_just_updated');
       const el = document.getElementById('postUpdateBanner');
       el.style.display = 'block';
-      el.innerHTML = `
-        <div class="banner-inner ok">
-          <span><strong>Mise à jour v${APP_VERSION} terminée !</strong> Vérifie tes données ou réimporte ta sauvegarde JSON.</span>
-          <div class="row">
-            <button class="small primary" onclick="currentTab='reglages'; render();">Importer JSON</button>
-            <button class="small ghost" onclick="document.getElementById('postUpdateBanner').style.display='none'">OK</button>
-          </div>
-        </div>
-      `;
+      el.innerHTML = `<div class="banner-inner ok"><span><strong>Mise à jour v${APP_VERSION} terminée !</strong></span><div class="row"><button class="small primary" onclick="currentTab='reglages'; render();">Importer JSON</button><button class="small ghost" onclick="document.getElementById('postUpdateBanner').style.display='none'">OK</button></div></div>`;
     }
 
     window.openUpdateAssistant = () => {
       let backedUp = false;
       const draw = () => {
-        openModal(`
-          <h3>Mettre à jour ErgoStock</h3>
-          <div class="step-box ${backedUp ? 'done' : ''}">
-            <div class="row-between">
-              <div><strong>Étape 1 :</strong> Sauvegarder mes données (JSON)</div>
-              <button class="small ${backedUp ? 'ghost' : 'primary'}" id="btnStepBackup">${backedUp ? '✅ Sauvegardé' : 'Sauvegarder'}</button>
-            </div>
-          </div>
-          <div class="step-box">
-            <div class="row-between">
-              <div><strong>Étape 2 :</strong> Activer la nouvelle version</div>
-              <button class="small primary" id="btnStepApply" ${backedUp ? '' : 'disabled'}>Mettre à jour</button>
-            </div>
-          </div>
-          <div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Plus tard</button></div>
-        `);
+        openModal(`<h3>Mettre à jour ErgoStock</h3><div class="step-box ${backedUp ? 'done' : ''}"><div class="row-between"><div><strong>Étape 1 :</strong> Sauvegarder (JSON)</div><button class="small ${backedUp ? 'ghost' : 'primary'}" id="btnStepBackup">${backedUp ? '✅ Sauvegardé' : 'Sauvegarder'}</button></div></div><div class="step-box"><div class="row-between"><div><strong>Étape 2 :</strong> Activer la MAJ</div><button class="small primary" id="btnStepApply" ${backedUp ? '' : 'disabled'}>Mettre à jour</button></div></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Plus tard</button></div>`);
         document.getElementById('btnStepBackup').onclick = () => { exportJsonFile(); backedUp = true; draw(); };
         document.getElementById('btnStepApply').onclick = () => {
           sessionStorage.setItem('ergostock_just_updated', '1');
-          if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-          else window.location.reload();
+          if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' }); else window.location.reload();
         };
       };
       draw();
@@ -444,7 +402,8 @@
           ...structuredClone(DEFAULT_DATA),
           ...p,
           tensionLog: p.tensionLog || {},
-          hsLog: p.hsLog || {}
+          hsLog: p.hsLog || {},
+          historyLog: p.historyLog || []
         };
       } catch { return structuredClone(DEFAULT_DATA); }
     }
@@ -462,6 +421,19 @@
       }
     }
 
+    function addHistory(item, action, detail) {
+      if (!state.historyLog) state.historyLog = [];
+      state.historyLog.unshift({
+        id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        date: new Date().toISOString().slice(0, 10),
+        itemId: item ? item.id : null,
+        model: item ? item.model : '',
+        action,
+        detail: detail || ''
+      });
+      if (state.historyLog.length > 500) state.historyLog.length = 500;
+    }
+
     function recordHsEvent(item) {
       if (!item) return;
       const key = `${item.category || 'Divers'}||${item.model || 'Article'}`;
@@ -477,6 +449,64 @@
       a.download = `ergostock-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       toast('Sauvegarde JSON téléchargée');
+    }
+
+    function exportDirectionCsv() {
+      const rows = [
+        ['Modèle', 'Catégorie', 'Total', 'Dispo', 'Occupé', 'HS actuel', 'Taux occ. (%)', 'Jours tension ' + statsYear, 'Cumul HS / Jetés', 'Prix unitaire (€)', 'Valeur parc (€)', 'Coût remplacement HS (€)']
+      ];
+      for (const g of groupItems()) {
+        const occPct = g.total ? Math.round((g.assigned / g.total) * 100) : 0;
+        const tensionDays = state.tensionLog[statsYear]?.[g.key]?.count || 0;
+        const hsCumul = state.hsLog?.[g.key] || 0;
+        const avgPrice = g.avgPrice || 0;
+        const parcValue = Math.round(g.totalPrice || 0);
+        const hsCost = Math.round(g.hs * avgPrice);
+        rows.push([g.model, g.category, g.total, g.available, g.assigned, g.hs, occPct, tensionDays, hsCumul, avgPrice || '', parcValue || '', hsCost || '']);
+      }
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `ergostock-direction-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      toast('Export CSV Direction téléchargé');
+    }
+
+    function openDirectionReport() {
+      const groups = groupItems();
+      const total = state.items.length;
+      const dispo = state.items.filter(i => i.status === 'dispo').length;
+      const occ = state.items.filter(i => i.status === 'attribue').length;
+      const hs = state.items.filter(i => i.status === 'hs').length;
+      const totalParcVal = groups.reduce((s, g) => s + (g.totalPrice || 0), 0);
+      const estimatedHsCost = groups.reduce((s, g) => s + (g.hs * (g.avgPrice || 0)), 0);
+      const crit = groups.filter(g => g.total > 0 && ((g.assigned / g.total) >= TENSION_THRESHOLD || g.available === 0));
+      const tensionRows = Object.entries(state.tensionLog[statsYear] || {}).map(([k, v]) => { const [cat, model] = k.split('||'); return { cat, model, count: v.count || 0 }; }).sort((a, b) => b.count - a.count);
+      const thrownRows = Object.entries(state.hsLog || {}).map(([k, c]) => { const [cat, model] = k.split('||'); return { cat, model, count: c || 0 }; }).filter(r => r.count > 0).sort((a, b) => b.count - a.count);
+
+      const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport Direction ErgoStock</title>
+        <style>body{font-family:Arial,sans-serif;color:#111;max-width:860px;margin:24px auto;padding:0 16px;}h1{margin:0 0 4px;font-size:22px;}h2{margin:20px 0 8px;font-size:16px;border-bottom:1px solid #ccc;padding-bottom:4px;}.meta{color:#555;font-size:12px;margin-bottom:16px;}.kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;}.kpi{border:1px solid #ccc;border-radius:8px;padding:10px 14px;min-width:120px;}.kpi b{font-size:20px;display:block;}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}th,td{border:1px solid #ddd;padding:6px;text-align:left;}th{background:#f3f4f6;}@media print{.noprint{display:none;}}</style></head><body>
+        <button class="noprint" onclick="window.print()" style="float:right;padding:8px 12px;">Imprimer / PDF</button>
+        <h1>Rapport parc matériel — ErgoStock</h1>
+        <div class="meta">Édité le ${new Date().toLocaleDateString('fr-FR')} • Année de référence : ${statsYear} • Stockage 100 % local (aucune donnée patient exportée)</div>
+        <div class="kpis">
+          <div class="kpi"><b>${total}</b>Total matériel</div>
+          <div class="kpi"><b>${dispo}</b>Disponibles</div>
+          <div class="kpi"><b>${occ}</b>Occupés</div>
+          <div class="kpi"><b>${hs}</b>HS actuels</div>
+          <div class="kpi"><b>${totalParcVal ? totalParcVal.toLocaleString('fr-FR') + ' €' : '—'}</b>Valeur renseignée</div>
+          <div class="kpi"><b>${estimatedHsCost ? estimatedHsCost.toLocaleString('fr-FR') + ' €' : '—'}</b>Remplacement HS est.</div>
+        </div>
+        <h2>1. Références en situation critique (≥ 75 % occupé ou 0 dispo)</h2>
+        ${crit.length ? `<table><thead><tr><th>Modèle</th><th>Catégorie</th><th>Occupé / Total</th><th>Dispo</th><th>Prix unit. (€)</th></tr></thead><tbody>${crit.map(g => `<tr><td>${esc(g.model)}</td><td>${esc(g.category)}</td><td>${g.assigned}/${g.total} (${Math.round((g.assigned/g.total)*100)}%)</td><td>${g.available}</td><td>${g.avgPrice || '—'}</td></tr>`).join('')}</tbody></table>` : '<p>Aucune référence critique.</p>'}
+        <h2>2. Bilan annuel des tensions (${statsYear})</h2>
+        ${tensionRows.length ? `<table><thead><tr><th>Modèle</th><th>Catégorie</th><th>Jours en tension</th></tr></thead><tbody>${tensionRows.map(r => `<tr><td>${esc(r.model)}</td><td>${esc(r.cat)}</td><td>${r.count} j</td></tr>`).join('')}</tbody></table>` : '<p>Aucune tension enregistrée.</p>'}
+        <h2>3. Articles les plus souvent HS / jetés (cumul)</h2>
+        ${thrownRows.length ? `<table><thead><tr><th>Modèle</th><th>Catégorie</th><th>Occurrences HS</th></tr></thead><tbody>${thrownRows.map(r => `<tr><td>${esc(r.model)}</td><td>${esc(r.cat)}</td><td>${r.count} fois</td></tr>`).join('')}</tbody></table>` : '<p>Aucun historique HS.</p>'}
+      </body></html>`;
+      const w = window.open('', '_blank');
+      if (w) { w.document.write(html); w.document.close(); }
+      else toast('Autorise les fenêtres pop-up pour ouvrir le rapport.');
     }
 
     function syncTensionLog() {
@@ -511,15 +541,13 @@
     }
     function normalizeRoomNumber(raw) { return String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/^(\d+)\s*([AB])$/, '$1 $2'); }
     function ensureRoomExists(roomNumber, floorHint) {
-      const norm = normalizeRoomNumber(roomNumber);
-      if (!norm) return null;
+      const norm = normalizeRoomNumber(roomNumber); if (!norm) return null;
       let existing = state.rooms.find(r => normalizeRoomNumber(r.number) === norm);
       if (existing) return existing;
       const digits = norm.match(/\d+/);
       const floor = floorHint || (digits ? Math.max(1, Math.min(20, parseInt(digits[0][0], 10) || 1)) : 1);
       existing = { id: 'r_' + norm.replace(/\W+/g, '_'), number: norm, floor, isDouble: /\s[AB]$/.test(norm) };
-      state.rooms.push(existing);
-      if (floor > state.floors) state.floors = floor;
+      state.rooms.push(existing); if (floor > state.floors) state.floors = floor;
       return existing;
     }
 
@@ -527,12 +555,16 @@
       const map = new Map();
       for (const it of state.items) {
         const key = `${it.category}||${it.model}`;
-        if (!map.has(key)) map.set(key, { key, category: it.category, model: it.model, total: 0, available: 0, assigned: 0, hs: 0, items: [] });
+        if (!map.has(key)) map.set(key, { key, category: it.category, model: it.model, total: 0, available: 0, assigned: 0, hs: 0, totalPrice: 0, pricedCount: 0, avgPrice: 0, items: [] });
         const g = map.get(key); g.total++;
         if (it.status === 'dispo') g.available++; else if (it.status === 'attribue') g.assigned++; else if (it.status === 'hs') g.hs++;
+        const pr = Number(it.purchasePrice);
+        if (pr > 0) { g.totalPrice += pr; g.pricedCount++; }
         g.items.push(it);
       }
-      return Array.from(map.values()).sort((a, b) => a.model.localeCompare(b.model, 'fr'));
+      const arr = Array.from(map.values()).sort((a, b) => a.model.localeCompare(b.model, 'fr'));
+      arr.forEach(g => { g.avgPrice = g.pricedCount ? Math.round(g.totalPrice / g.pricedCount) : 0; });
+      return arr;
     }
 
     function updateHeader() {
@@ -653,7 +685,7 @@
       }).join('') : `<div class="card empty">Aucun patient trouvé.</div>`;
     }
 
-    /* ==================== TACHES & STATS ==================== */
+    /* ==================== TACHES ==================== */
     function renderTaches(app) {
       const filtered = state.tasks.filter(t => taskFilter === 'all' ? true : taskFilter === 'done' ? t.done : !t.done);
       app.innerHTML = `
@@ -672,21 +704,18 @@
       `;
     }
 
+    /* ==================== STATS ==================== */
     function renderStats(app) {
       const groups = groupItems();
       const total = state.items.length, dispo = state.items.filter(i => i.status === 'dispo').length, occ = state.items.filter(i => i.status === 'attribue').length, hs = state.items.filter(i => i.status === 'hs').length;
       const usldCount = state.patients.filter(p => p.status === 'USLD').length, homeCount = state.patients.filter(p => p.status === 'Retour domicile').length;
-
       const criticalGroups = groups.filter(g => g.total > 0 && ((g.assigned / g.total) >= TENSION_THRESHOLD || g.available === 0));
-
       const years = Array.from(new Set([String(new Date().getFullYear()), ...Object.keys(state.tensionLog)])).sort().reverse();
       if (!years.includes(statsYear)) statsYear = years[0];
       const tensionRows = Object.entries(state.tensionLog[statsYear] || {}).map(([key, v]) => { const [cat, model] = key.split('||'); return { key, cat, model, count: v.count || 0 }; }).sort((a, b) => b.count - a.count);
-
-      const thrownRows = Object.entries(state.hsLog || {})
-        .map(([key, count]) => { const [cat, model] = key.split('||'); return { key, cat, model, count: count || 0 }; })
-        .filter(r => r.count > 0)
-        .sort((a, b) => b.count - a.count);
+      const thrownRows = Object.entries(state.hsLog || {}).map(([key, count]) => { const [cat, model] = key.split('||'); return { key, cat, model, count: count || 0 }; }).filter(r => r.count > 0).sort((a, b) => b.count - a.count);
+      const totalParcVal = groups.reduce((s, g) => s + (g.totalPrice || 0), 0);
+      const estHsCost = groups.reduce((s, g) => s + (g.hs * (g.avgPrice || 0)), 0);
 
       app.innerHTML = `
         <div class="kpi-grid">
@@ -695,6 +724,20 @@
           <div class="kpi"><div class="kpi-val" style="color:var(--warn);">${occ}</div><div class="kpi-lbl">Occupés</div></div>
           <div class="kpi"><div class="kpi-val" style="color:var(--danger);">${hs}</div><div class="kpi-lbl">HS / Panne</div></div>
         </div>
+
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <strong>Exports Direction & budget</strong>
+              <div class="subtitle">Valeur parc renseignée : <strong>${totalParcVal ? totalParcVal.toLocaleString('fr-FR') + ' €' : 'non renseignée'}</strong> • Remplacement HS est. : <strong>${estHsCost ? estHsCost.toLocaleString('fr-FR') + ' €' : '—'}</strong></div>
+            </div>
+            <div class="row">
+              <button class="primary small" id="btnDirReport">Rapport PDF / Imprimer</button>
+              <button class="small" id="btnDirCsv">Export CSV</button>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="row-between"><strong>Occupation critique à l'instant T</strong><div class="row"><span class="pill warn">${usldCount} USLD</span><span class="pill info">${homeCount} Domicile</span></div></div>
           <div class="subtitle" style="margin-top:4px;">Uniquement les références à ≥ 75 % occupé ou 0 disponible.</div>
@@ -704,6 +747,7 @@
             return `<div style="margin-top:10px;"><div class="row-between"><span style="font-size:14px;font-weight:600;">${esc(g.model)}</span><span class="subtitle">${g.assigned}/${g.total} (${pct}%) • ${g.available} dispo</span></div><div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div></div>`;
           }).join('') : `<div class="empty">Aucune référence en situation critique.</div>`}
         </div>
+
         <div class="card">
           <div class="row-between" style="margin-bottom:6px;">
             <div><strong>Bilan annuel des tensions</strong><div class="subtitle">Jours avec ≥ 75% occupé ou 0 dispo</div></div>
@@ -711,6 +755,7 @@
           </div>
           ${tensionRows.length ? tensionRows.map(r => `<div class="row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--surface-2);"><div><strong>${esc(r.model)}</strong><div class="subtitle">${esc(r.cat)}</div></div><div class="row"><span class="pill neutral">${r.count} j</span><span class="pill ${r.count >= 5 ? 'danger' : r.count >= 2 ? 'warn' : 'neutral'}">${r.count >= 5 ? 'Priorité achat' : r.count >= 2 ? 'À surveiller' : 'Ponctuel'}</span></div></div>`).join('') : `<div class="empty">Aucune tension enregistrée sur ${statsYear}.</div>`}
         </div>
+
         <div class="card">
           <strong>Articles les plus souvent HS / jetés</strong>
           <div class="subtitle" style="margin-bottom:6px;">Cumul des passages en HS ou retours en panne</div>
@@ -718,6 +763,8 @@
         </div>
       `;
       document.getElementById('statsYearSelect').onchange = e => { statsYear = e.target.value; renderStats(app); };
+      document.getElementById('btnDirReport').onclick = openDirectionReport;
+      document.getElementById('btnDirCsv').onclick = exportDirectionCsv;
     }
 
     /* ==================== REGLAGES ==================== */
@@ -779,7 +826,17 @@
         </div>
 
         <div class="card">
-          <strong>6. Bug ou idée (WhatsApp)</strong>
+          <strong>6. Confidentialité & RGPD (mode local)</strong>
+          <div style="margin:6px 0;"><span class="rgpd-badge">🔒 Stockage 100 % local — aucune donnée envoyée</span></div>
+          <div class="subtitle" style="margin-bottom:10px;">Vos données (matériel, patients, chambres, historique) restent uniquement dans la mémoire de cet appareil. Aucun serveur externe ne les reçoit. En cas de prêt ou de changement de téléphone, utilisez la sauvegarde JSON puis effacez les données locales.</div>
+          <div class="row">
+            <button class="small" id="btnRgpdInfo">Fiche RGPD / Sécurité</button>
+            <button class="danger small" id="btnWipeLocal">Effacer les données locales</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>7. Bug ou idée (WhatsApp)</strong>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label>Type</label><select id="fbType"><option>Bug</option><option>Amélioration</option></select></div>
             <div class="field"><label>Écran</label><select id="fbScreen"><option>Matériel</option><option>Patients</option><option>Tâches</option><option>Stats</option><option>Réglages</option></select></div>
@@ -792,6 +849,24 @@
       document.getElementById('btnInstallApp')?.addEventListener('click', triggerInstallFlow);
       document.getElementById('prefTheme').onchange = e => { prefs.theme = e.target.value; savePrefs(); applyTheme(); };
 
+      document.getElementById('btnRgpdInfo').onclick = () => {
+        openModal(`
+          <h3>Confidentialité & RGPD — ErgoStock</h3>
+          <div class="step-box"><strong>Où sont les données ?</strong> Uniquement dans le stockage local (<code>localStorage</code>) de ce téléphone/navigateur.</div>
+          <div class="step-box"><strong>Données transmises ?</strong> Aucune. L'application fonctionne hors ligne et n'utilise ni compte, ni base cloud, ni traceur publicitaire.</div>
+          <div class="step-box"><strong>Exports Direction (PDF/CSV) :</strong> Ils ne contiennent aucune donnée nominative de patient (uniquement les statistiques agrégées du matériel).</div>
+          <div class="step-box"><strong>Bonnes pratiques :</strong> Verrouiller le téléphone par code/biométrie, éviter les informations médicales sensibles dans les notes libres, et effacer les données avant cession de l'appareil.</div>
+          <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="closeModal()">Fermer</button></div>
+        `);
+      };
+
+      document.getElementById('btnWipeLocal').onclick = () => {
+        if (!confirm('Supprimer définitivement toutes les données locales de cet appareil ? (Faites un Export JSON avant si besoin)')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        state = { categories: [...DEFAULT_DATA.categories], reserves: [...DEFAULT_DATA.reserves], floors: 6, rooms: [], patients: [], items: [], tasks: [], tensionLog: {}, hsLog: {}, historyLog: [] };
+        saveState(); render(); toast('Données locales effacées.');
+      };
+
       document.getElementById('btnCopyFeedback').onclick = async () => {
         const txt = document.getElementById('fbText').value.trim();
         if (!txt) return toast('Écris un message d\'abord.');
@@ -801,7 +876,7 @@
       };
 
       document.getElementById('btnDownloadTemplate').onclick = () => {
-        const csv = 'materiel,categorie,reserve,taille,ref,serie,etat,notes_materiel,nom,prenom,chambre,statut_patient\nCoussin Roho,Coussin anti-escarre,Réserve RDC,42x42,RH-42,SN-10,attribue,,Michu,Madeleine,201 A,EHPAD\n';
+        const csv = 'materiel,categorie,reserve,taille,ref,serie,etat,notes_materiel,date_achat,prix_achat,nom,prenom,chambre,statut_patient\nCoussin Roho,Coussin anti-escarre,Réserve RDC,42x42,RH-42,SN-10,attribue,,2024-03-12,380,Michu,Madeleine,201 A,EHPAD\n';
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'modele-ergostock.csv'; a.click();
       };
       document.getElementById('btnPickExcel').onclick = () => document.getElementById('excelFileInput').click();
@@ -818,14 +893,11 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
-            state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {}, hsLog: parsed.hsLog || {} };
+            state = { ...structuredClone(DEFAULT_DATA), ...parsed, tensionLog: parsed.tensionLog || {}, hsLog: parsed.hsLog || {}, historyLog: parsed.historyLog || [] };
             saveState();
             lastImportMessage = { ok: true, title: 'Import JSON terminé', detail: `${state.items.length} matériel(s), ${state.patients.length} patient(s), ${state.rooms.length} chambre(s) restaurés.` };
             render(); toast('Import JSON réussi !');
-          } catch {
-            lastImportMessage = { ok: false, title: 'Import JSON échoué', detail: 'Fichier JSON invalide.' };
-            renderReglages(app);
-          }
+          } catch { lastImportMessage = { ok: false, title: 'Import JSON échoué', detail: 'Fichier JSON invalide.' }; renderReglages(app); }
         };
         reader.readAsText(file);
       };
@@ -888,7 +960,7 @@
         const etatRaw = pickCol(row, ['etat', 'état', 'dispo']).toLowerCase();
         let itemStatus = etatRaw.includes('hs') ? 'hs' : 'dispo';
         if ((lastName || firstName) && !etatRaw) itemStatus = 'attribue';
-        return { lastName, firstName, room, patientStatus: normalizePatientStatus(pickCol(row, ['statut_patient', 'statut'])), model, category: pickCol(row, ['categorie', 'catégorie']) || state.categories[0] || 'Divers', reserve: pickCol(row, ['reserve', 'réserve']) || state.reserves[0] || 'Réserve RDC', size: pickCol(row, ['taille']), ref: pickCol(row, ['ref']), serial: pickCol(row, ['serie', 'série']), notes: pickCol(row, ['notes_materiel', 'notes']), itemStatus };
+        return { lastName, firstName, room, patientStatus: normalizePatientStatus(pickCol(row, ['statut_patient', 'statut'])), model, category: pickCol(row, ['categorie', 'catégorie']) || state.categories[0] || 'Divers', reserve: pickCol(row, ['reserve', 'réserve']) || state.reserves[0] || 'Réserve RDC', size: pickCol(row, ['taille']), ref: pickCol(row, ['ref']), serial: pickCol(row, ['serie', 'série']), notes: pickCol(row, ['notes_materiel', 'notes']), purchaseDate: pickCol(row, ['date_achat', 'achat']), purchasePrice: Number(String(pickCol(row, ['prix_achat', 'prix', 'cout'])).replace(',', '.')) || 0, itemStatus };
       }).filter(r => r.lastName || r.firstName || r.model);
       const box = document.getElementById('excelPreviewBox');
       box.innerHTML = pendingExcelImport.length ? `<div class="row-between"><span class="pill info">${pendingExcelImport.length} ligne(s)</span><button class="primary small" id="btnConfirmExcel">Valider l'import</button></div><div style="overflow-x:auto;"><table class="preview-table"><thead><tr><th>Patient</th><th>Chambre</th><th>Statut</th><th>Matériel</th></tr></thead><tbody>${pendingExcelImport.slice(0, 6).map(r => `<tr><td>${esc(`${r.lastName} ${r.firstName}`.trim() || '-')}</td><td>${esc(r.room || '-')}</td><td>${esc(r.patientStatus)}</td><td>${esc(r.model || '-')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="subtitle">Aucune ligne exploitable.</div>`;
@@ -903,7 +975,7 @@
             else { patient.status = r.patientStatus; if (roomObj) patient.roomId = roomObj.id; }
           }
           if (r.model) {
-            const newItem = { id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), model: r.model, category: r.category, reserve: r.reserve, size: r.size, ref: r.ref, serial: r.serial, notes: r.notes, status: patient ? 'attribue' : r.itemStatus, patientId: patient ? patient.id : null };
+            const newItem = { id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), model: r.model, category: r.category, reserve: r.reserve, size: r.size, ref: r.ref, serial: r.serial, notes: r.notes, purchaseDate: r.purchaseDate || '', lastMaintenance: '', purchasePrice: r.purchasePrice || 0, status: patient ? 'attribue' : r.itemStatus, patientId: patient ? patient.id : null };
             if (newItem.status === 'hs') recordHsEvent(newItem);
             state.items.push(newItem); mCount++;
           }
@@ -938,40 +1010,83 @@
     window.removeRes = i => { state.reserves.splice(i, 1); saveState(); render(); };
     window.setTaskFilter = f => { taskFilter = f; render(); };
     window.duplicateItem = id => { const s = state.items.find(x => x.id === id); if (!s) return; state.items.push({ ...s, id: 'm_' + Date.now(), status: 'dispo', patientId: null, serial: '' }); saveState(); render(); toast('Dupliqué'); };
-    window.markItemDispo = id => { const it = state.items.find(x => x.id === id); if (!it) return; it.status = 'dispo'; it.patientId = null; saveState(); render(); };
+    window.markItemDispo = id => { const it = state.items.find(x => x.id === id); if (!it) return; it.status = 'dispo'; it.patientId = null; addHistory(it, 'Remis dispo', `En ${it.reserve || 'réserve'}`); saveState(); render(); };
+
     window.openItemModal = id => {
-      const it = state.items.find(x => x.id === id) || { model: '', category: state.categories[0] || '', reserve: state.reserves[0] || '', size: '', ref: '', serial: '', notes: '', status: 'dispo', patientId: null };
-      openModal(`<h3>${id ? 'Modifier' : 'Nouveau matériel'}</h3><div class="field"><label>Modèle</label><input id="fModel" value="${esc(it.model)}" /></div><div class="grid-2"><div class="field"><label>Catégorie</label><select id="fCat">${state.categories.map(c => `<option ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div class="field"><label>Réserve</label><select id="fRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div></div><div class="field"><label>Notes</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div><div class="row-between">${id ? `<button class="danger" onclick="deleteItem('${id}')">Supprimer</button>` : '<span></span>'}<div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveItemBtn">Enregistrer</button></div></div>`);
+      const it = state.items.find(x => x.id === id) || { model: '', category: state.categories[0] || '', reserve: state.reserves[0] || '', size: '', ref: '', serial: '', notes: '', status: 'dispo', patientId: null, purchaseDate: '', lastMaintenance: '', purchasePrice: '' };
+      const hist = id ? (state.historyLog || []).filter(h => h.itemId === id).slice(0, 8) : [];
+      openModal(`
+        <h3>${id ? 'Modifier le matériel' : 'Nouveau matériel'}</h3>
+        <div class="field"><label>Modèle</label><input id="fModel" value="${esc(it.model)}" /></div>
+        <div class="grid-2">
+          <div class="field"><label>Catégorie</label><select id="fCat">${state.categories.map(c => `<option ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+          <div class="field"><label>Réserve</label><select id="fRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label>Notes</label><textarea id="fNotes" rows="2">${esc(it.notes || '')}</textarea></div>
+        <details style="margin-bottom:12px;">
+          <summary>Cycle de vie & budget (optionnel — masqué au quotidien)</summary>
+          <div class="grid-3" style="margin-top:8px;">
+            <div class="field"><label>Date d'achat</label><input id="fPurchaseDate" type="date" value="${esc(it.purchaseDate || '')}" /></div>
+            <div class="field"><label>Dernière maintenance</label><input id="fLastMaint" type="date" value="${esc(it.lastMaintenance || '')}" /></div>
+            <div class="field"><label>Prix d'achat (€)</label><input id="fPrice" type="number" min="0" step="1" placeholder="Ex. 380" value="${it.purchasePrice ? esc(it.purchasePrice) : ''}" /></div>
+          </div>
+          ${hist.length ? `<div class="subtitle" style="margin-top:4px;"><strong>Historique récent :</strong></div><div class="history-list">${hist.map(h => `<div class="history-item"><strong>${esc(h.date)}</strong> — ${esc(h.action)}${h.detail ? ` : ${esc(h.detail)}` : ''}</div>`).join('')}</div>` : ''}
+        </details>
+        <div class="row-between">${id ? `<button class="danger" onclick="deleteItem('${id}')">Supprimer</button>` : '<span></span>'}<div class="row"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveItemBtn">Enregistrer</button></div></div>
+      `);
       document.getElementById('saveItemBtn').onclick = () => {
         const model = document.getElementById('fModel').value.trim(); if (!model) return toast('Modèle requis');
-        const payload = { ...it, id: id || 'm_' + Date.now(), model, category: document.getElementById('fCat').value, reserve: document.getElementById('fRes').value, notes: document.getElementById('fNotes').value.trim() };
-        if (id) state.items = state.items.map(x => x.id === id ? payload : x); else state.items.push(payload);
+        const payload = {
+          ...it,
+          id: id || 'm_' + Date.now(),
+          model,
+          category: document.getElementById('fCat').value,
+          reserve: document.getElementById('fRes').value,
+          notes: document.getElementById('fNotes').value.trim(),
+          purchaseDate: document.getElementById('fPurchaseDate').value || '',
+          lastMaintenance: document.getElementById('fLastMaint').value || '',
+          purchasePrice: Number(document.getElementById('fPrice').value) || 0
+        };
+        if (id) state.items = state.items.map(x => x.id === id ? payload : x);
+        else { state.items.push(payload); addHistory(payload, 'Création', `Ajouté en ${payload.reserve}`); }
         saveState(); closeModal(); render();
       };
     };
+
     window.deleteItem = id => {
       const it = state.items.find(x => x.id === id);
       if (it && it.status === 'hs') recordHsEvent(it);
       state.items = state.items.filter(x => x.id !== id);
       saveState(); closeModal(); render();
     };
+
     window.openAssignModal = itemId => {
       const it = state.items.find(x => x.id === itemId);
       openModal(`<h3>Attribuer : ${esc(it.model)}</h3><div class="field autocomplete-box"><label>Patient</label><input id="assignSearch" autocomplete="off" /><div class="autocomplete-list" id="assignList" style="display:none;"></div></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmAssign">Attribuer</button></div>`);
       let selId = '';
       attachAutocomplete(document.getElementById('assignSearch'), document.getElementById('assignList'), q => state.patients.filter(p => patientDisplay(p).toLowerCase().includes(q)).slice(0, 15).map(p => ({ id: p.id, label: patientDisplay(p) })), c => { selId = c.id; }, () => { selId = ''; });
-      document.getElementById('confirmAssign').onclick = () => { if (!selId) return toast('Choisis un patient'); it.status = 'attribue'; it.patientId = selId; saveState(); closeModal(); render(); };
+      document.getElementById('confirmAssign').onclick = () => {
+        if (!selId) return toast('Choisis un patient');
+        const p = getPatient(selId);
+        it.status = 'attribue'; it.patientId = selId;
+        addHistory(it, 'Attribution', p ? `${p.lastName.toUpperCase()} ${p.firstName}` : '');
+        saveState(); closeModal(); render();
+      };
     };
+
     window.openReturnModal = itemId => {
       const it = state.items.find(x => x.id === itemId);
       openModal(`<h3>Retour : ${esc(it.model)}</h3><div class="field"><label>État</label><select id="retState"><option value="dispo">Disponible</option><option value="hs">HS / Jeté</option></select></div><div class="field"><label>Réserve</label><select id="retRes">${state.reserves.map(r => `<option ${it.reserve === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="confirmRet">Valider</button></div>`);
       document.getElementById('confirmRet').onclick = () => {
         const nextStatus = document.getElementById('retState').value;
-        if (nextStatus === 'hs' && it.status !== 'hs') recordHsEvent(it);
+        const p = getPatient(it.patientId);
+        if (nextStatus === 'hs' && it.status !== 'hs') { recordHsEvent(it); addHistory(it, 'HS / Jeté', p ? `Retour de ${p.lastName.toUpperCase()}` : ''); }
+        else { addHistory(it, 'Retour stock', p ? `Retour de ${p.lastName.toUpperCase()}` : ''); }
         it.status = nextStatus; it.reserve = document.getElementById('retRes').value; it.patientId = null;
         saveState(); closeModal(); render();
       };
     };
+
     window.openPatientModal = id => {
       const p = state.patients.find(x => x.id === id) || { lastName: '', firstName: '', roomId: '', status: 'EHPAD', notes: '' };
       const initRoom = getRoom(p.roomId);
@@ -987,6 +1102,7 @@
         saveState(); closeModal(); render();
       };
     };
+
     window.openTaskModal = (itemId = '', patientId = '') => {
       let selPatId = patientId || ''; const initP = getPatient(selPatId); const initItem = state.items.find(x => x.id === itemId);
       openModal(`<h3>Nouvelle tâche</h3><div class="field"><label>À faire</label><input id="tText" value="${initItem ? esc(`À vérifier : ${initItem.model}`) : ''}" /></div><div class="field autocomplete-box"><label>Patient</label><div class="row" style="flex-wrap:nowrap;"><input id="tPatientSearch" value="${initP ? esc(patientDisplay(initP)) : ''}" autocomplete="off" /><button type="button" class="small ghost" id="tClearPatient">×</button></div><div class="autocomplete-list" id="tPatientList" style="display:none;"></div></div><div class="row" style="justify-content:flex-end;"><button onclick="closeModal()">Annuler</button><button class="primary" id="saveTask">Ajouter</button></div>`);
